@@ -1,6 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { BarChart3, Flower2, LogOut, Moon, ReceiptText, ShoppingBag, type LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Flower2,
+  LogOut,
+  Moon,
+  ReceiptText,
+  Settings,
+  ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { APP_NAME, APP_VERSION } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -13,10 +22,13 @@ const KatalogPage = lazy(() => import("@/pages/KatalogPage"));
 const JualPage = lazy(() => import("@/pages/JualPage"));
 const RiwayatPage = lazy(() => import("@/pages/RiwayatPage"));
 const LaporanPage = lazy(() => import("@/pages/LaporanPage"));
+const PengaturanPage = lazy(() => import("@/pages/PengaturanPage"));
 
-type TabId = "katalog" | "jual" | "riwayat" | "laporan";
+type TabMenu = "katalog" | "jual" | "riwayat" | "laporan";
+// Pengaturan dibuka dari ikon roda gigi di kepala, bukan dari menu bawah
+type TabId = TabMenu | "pengaturan";
 
-const TAB: { id: TabId; label: string; ikon: LucideIcon }[] = [
+const TAB: { id: TabMenu; label: string; ikon: LucideIcon }[] = [
   { id: "katalog", label: "Katalog", ikon: Flower2 },
   { id: "jual", label: "Jual", ikon: ShoppingBag },
   { id: "riwayat", label: "Riwayat", ikon: ReceiptText },
@@ -26,6 +38,7 @@ const TAB: { id: TabId; label: string; ikon: LucideIcon }[] = [
 // Tab disimpan di URL (#katalog, #jual, ...) supaya refresh dan tombol Back berfungsi
 function tabDariHash(): TabId {
   const h = window.location.hash.replace("#", "");
+  if (h === "pengaturan") return "pengaturan";
   return TAB.find((t) => t.id === h)?.id ?? "katalog";
 }
 
@@ -128,6 +141,15 @@ function Beranda() {
               Katalog bunga &amp; penjualan
             </p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => pilihTab("pengaturan")}
+            aria-label="Pengaturan"
+            aria-current={tab === "pengaturan" ? "page" : undefined}
+          >
+            <Settings className="h-5 w-5" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => setBukaKeluar(true)} aria-label="Keluar">
             <LogOut className="h-5 w-5" />
           </Button>
@@ -143,6 +165,7 @@ function Beranda() {
             )}
             {tab === "riwayat" && <RiwayatPage versi={versiData} />}
             {tab === "laporan" && <LaporanPage versi={versiData} />}
+            {tab === "pengaturan" && <PengaturanPage />}
           </Suspense>
         </div>
       </main>
