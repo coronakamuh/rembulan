@@ -1,50 +1,45 @@
-import * as React from "react";
-import { CheckCircle2, AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Toaster, toast as sonnerToast } from "sonner";
 
 /** Fungsi untuk menampilkan toast. `jenis` "ok" = sukses, selain itu = peringatan/galat. */
 export type TampilToast = (pesan: string, jenis?: string) => void;
 
-interface IsiToast {
-  pesan: string;
-  jenis: string;
-  id: number;
-}
-
-const ToastContext = React.createContext<TampilToast>(() => {});
+/*
+ * Pembungkus tipis di atas `sonner`. Semua halaman tetap memanggil `useToast()` seperti sebelumnya,
+ * jadi tidak ada yang perlu diubah di tempat pemanggilan.
+ */
+const tampil: TampilToast = (pesan, jenis = "ok") => {
+  // Satu toast saja pada satu waktu, seperti toast buatan sendiri sebelumnya
+  sonnerToast.dismiss();
+  if (jenis === "ok") {
+    sonnerToast.success(pesan, { icon: <CheckCircle2 className="h-5 w-5 shrink-0 text-gold-500" /> });
+  } else {
+    sonnerToast.error(pesan, { icon: <AlertTriangle className="h-5 w-5 shrink-0 text-[#c2644f]" /> });
+  }
+};
 
 export function useToast(): TampilToast {
-  return React.useContext(ToastContext);
+  return tampil;
 }
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toast, setToast] = React.useState<IsiToast | null>(null);
-  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const tampil = React.useCallback<TampilToast>((pesan, jenis = "ok") => {
-    clearTimeout(timer.current);
-    setToast({ pesan, jenis, id: Date.now() });
-    timer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-
+export function ToastProvider({ children }: { children: ReactNode }) {
   return (
-    <ToastContext.Provider value={tampil}>
+    <>
       {children}
-      {toast && (
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-4 pt-safe">
-          <div
-            key={toast.id}
-            role="status"
-            className="sk-card rb-pop pointer-events-auto flex max-w-sm items-center gap-2.5 px-4 py-3 text-sm font-bold text-ink-900"
-          >
-            {toast.jenis === "ok" ? (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-gold-500" />
-            ) : (
-              <AlertTriangle className="h-5 w-5 shrink-0 text-[#c2644f]" />
-            )}
-            <span>{toast.pesan}</span>
-          </div>
-        </div>
-      )}
-    </ToastContext.Provider>
+      <Toaster
+        position="top-center"
+        duration={2600}
+        offset="calc(env(safe-area-inset-top, 0px) + 12px)"
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast:
+              "sk-card rb-pop pointer-events-auto flex w-full max-w-sm items-center gap-2.5 px-4 py-3 text-sm font-bold text-ink-900",
+            title: "font-bold",
+          },
+        }}
+      />
+    </>
   );
 }
