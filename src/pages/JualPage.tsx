@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, ChevronRight, Flower2, Landmark, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Banknote, ChevronRight, Flower2, Landmark, Loader2, Minus, Plus, ReceiptText, ShoppingBag, X } from "lucide-react";
 import { rupiah } from "@/lib/format";
-import type { Metode } from "@/lib/tipe";
+import type { Metode, Penjualan } from "@/lib/tipe";
 import { useBunga } from "@/store/bunga";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FotoBunga, Memuat, Kosong, JudulHalaman } from "@/components/common";
+import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
 /** Keranjang: id bunga -> jumlah. */
@@ -24,11 +25,15 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
   const bunga = useBunga((s) => s.daftar);
   const muat = useBunga((s) => s.muat);
   const simpanPenjualan = usePenjualan((s) => s.simpan);
+  const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
   const [keranjang, setKeranjang] = useState<Keranjang>({});
   const [pembeli, setPembeli] = useState("");
   const [metode, setMetode] = useState<Metode>("tunai");
   const [menyimpan, setMenyimpan] = useState(false);
   const [bukaBayar, setBukaBayar] = useState(false);
+  /** Penjualan yang baru disimpan di halaman ini, supaya notanya bisa langsung dibuka. */
+  const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
+  const [nota, setNota] = useState<Penjualan | null>(null);
 
   useEffect(() => {
     muat().then((ok) => {
@@ -64,6 +69,7 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
 
   async function simpan() {
     if (jumlahItem === 0) return;
+    const totalSimpan = total;
     setMenyimpan(true);
     const items = Object.entries(keranjang).map(([bunga_id, jumlah]) => ({ bunga_id, jumlah }));
     try {
@@ -74,15 +80,22 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
       return;
     }
     setMenyimpan(false);
-    toast(`Penjualan ${rupiah(total)} tersimpan`);
+    toast(`Penjualan ${rupiah(totalSimpan)} tersimpan`);
     setBukaBayar(false);
     setKeranjang({});
     setPembeli("");
     setMetode("tunai");
+    setTerakhir(null);
     onTersimpan?.();
+
+    // Ambil penjualan yang baru masuk (riwayat terurut dari yang terbaru) untuk tombol "Lihat nota".
+    // Totalnya dicocokkan dulu supaya tidak salah menampilkan nota milik penjualan lain.
+    const ok = await muatRiwayat();
+    const terbaru = ok ? usePenjualan.getState().riwayat?.[0] : undefined;
+    if (terbaru && Number(terbaru.total) === totalSimpan) setTerakhir(terbaru);
   }
 
-  if (bunga === null) return <Memuat />;
+  if (bunga === null) return <Memuat bentuk="jual" />;
 
   if (bunga.length === 0) {
     return (
@@ -100,6 +113,27 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
   return (
     <div className={jumlahItem > 0 ? "pb-28" : ""}>
       <JudulHalaman judul="Catat Penjualan" />
+
+      {terakhir && (
+        <div className="sk-card rb-pop mb-4 flex items-center gap-3 p-3">
+          <div className="sk-plate sk-medal flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-800">
+            <ReceiptText className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-ink-700">Baru tersimpan</p>
+            <p className="truncate text-sm font-bold text-ink-900">
+              {terakhir.pembeli || "Tanpa nama"} · {rupiah(terakhir.total)}
+            </p>
+          </div>
+          <Button variant="cream" size="sm" onClick={() => setNota(terakhir)}>
+            Lihat nota
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTerakhir(null)} aria-label="Tutup">
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
       <p className="mb-3 text-sm font-semibold text-ink-700">Pilih bunga yang terjual:</p>
 
       <ul className="space-y-3">
@@ -218,6 +252,8 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
           </div>
         </DialogContent>
       </Dialog>
+
+      <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
     </div>
   );
 }
