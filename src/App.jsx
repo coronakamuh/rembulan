@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BarChart3, Flower2, LogOut, Moon, ReceiptText, ShoppingBag } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { APP_NAME, APP_VERSION } from "@/lib/utils";
@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/toast";
 import { Konfirmasi, Memuat } from "@/components/common";
 import Login from "@/pages/Login";
-import Katalog from "@/pages/Katalog";
-import Jual from "@/pages/Jual";
-import Riwayat from "@/pages/Riwayat";
-import Laporan from "@/pages/Laporan";
+
+// Halaman dimuat saat dibuka saja, supaya layar pertama cepat tampil di HP
+const Katalog = lazy(() => import("@/pages/Katalog"));
+const Jual = lazy(() => import("@/pages/Jual"));
+const Riwayat = lazy(() => import("@/pages/Riwayat"));
+const Laporan = lazy(() => import("@/pages/Laporan"));
 
 const TAB = [
   { id: "katalog", label: "Katalog", ikon: Flower2 },
@@ -59,7 +61,7 @@ function Gerbang() {
   if (sesi === undefined) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <Memuat />
+        <Memuat spinner />
       </div>
     );
   }
@@ -67,7 +69,7 @@ function Gerbang() {
   if (diizinkan === null) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <Memuat />
+        <Memuat spinner />
       </div>
     );
   }
@@ -78,8 +80,8 @@ function Gerbang() {
 function TidakDiizinkan({ email }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
-      <div className="sk-card space-y-3 p-6 text-center">
-        <h1 className="font-display text-2xl font-bold text-ink-900">Akun belum diizinkan</h1>
+      <div className="sk-card sk-dash space-y-3 p-6 text-center">
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900">Akun belum diizinkan</h1>
         <p className="text-sm text-ink-700">
           Akun <b>{email}</b> belum terdaftar untuk memakai {APP_NAME}. Hubungi pemilik aplikasi.
         </p>
@@ -109,34 +111,41 @@ function Beranda() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="pt-safe sticky top-0 z-30 border-b border-cream-300/60 bg-cream-100/85 px-4 pb-2.5 pt-3 backdrop-blur-md">
+      <header className="sk-header pt-safe sticky top-0 z-30 px-4 pb-3 pt-3">
         <div className="flex items-center gap-3">
-          <div className="sk-plate flex h-10 w-10 items-center justify-center rounded-full text-ink-900">
-            <Moon className="h-5 w-5" strokeWidth={1.8} />
-          </div>
-          <div className="flex-1 leading-tight">
-            <h1 className="font-display text-xl font-bold text-ink-900">{APP_NAME}</h1>
-            <p className="text-xs text-ink-700/70">{APP_VERSION}</p>
+          <Moon className="h-8 w-8 shrink-0 fill-gold-200 text-gold-500" strokeWidth={1.6} aria-hidden="true" />
+          <div className="min-w-0 flex-1 leading-tight">
+            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink-900">
+              {APP_NAME}
+              <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-gold-600">
+                {APP_VERSION}
+              </span>
+            </h1>
+            <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-700/70">
+              Katalog bunga &amp; penjualan
+            </p>
           </div>
           <Button variant="ghost" size="icon" onClick={() => setBukaKeluar(true)} aria-label="Keluar">
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-5 w-5" />
           </Button>
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-28 pt-4">
+      <main className="flex-1 px-4 pb-32 pt-5">
         <div key={tab} className="rb-pop">
-          {tab === "katalog" && <Katalog />}
-          {tab === "jual" && (
-            <Jual keKatalog={() => pilihTab("katalog")} onTersimpan={() => setVersiData((v) => v + 1)} />
-          )}
-          {tab === "riwayat" && <Riwayat versi={versiData} />}
-          {tab === "laporan" && <Laporan versi={versiData} />}
+          <Suspense fallback={<Memuat />}>
+            {tab === "katalog" && <Katalog />}
+            {tab === "jual" && (
+              <Jual keKatalog={() => pilihTab("katalog")} onTersimpan={() => setVersiData((v) => v + 1)} />
+            )}
+            {tab === "riwayat" && <Riwayat versi={versiData} />}
+            {tab === "laporan" && <Laporan versi={versiData} />}
+          </Suspense>
         </div>
       </main>
 
       <nav className="sk-nav pb-safe fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md" aria-label="Menu utama">
-        <ul className="grid grid-cols-4 gap-1 px-2 pt-2">
+        <ul className="grid grid-cols-4 gap-1.5 px-3 pt-2">
           {TAB.map((t) => {
             const aktif = tab === t.id;
             const Ikon = t.ikon;
@@ -145,11 +154,11 @@ function Beranda() {
                 <button
                   onClick={() => pilihTab(t.id)}
                   aria-current={aktif ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition-colors ${
-                    aktif ? "sk-gold" : "sk-nav-item"
+                  className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold ${
+                    aktif ? "sk-nav-active" : "sk-nav-item"
                   }`}
                 >
-                  <Ikon className="h-5 w-5" strokeWidth={aktif ? 2.2 : 1.8} />
+                  <Ikon className="h-5 w-5" strokeWidth={aktif ? 2.1 : 1.7} />
                   {t.label}
                 </button>
               </li>

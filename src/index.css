@@ -3,31 +3,35 @@
 @tailwind utilities;
 
 /*
-  Rembulan — tampilan modern (flat, lembut).
-  Nama kelas sk-* dipertahankan supaya komponen lama tetap jalan,
-  tetapi isinya sekarang permukaan datar: latar krem, border tipis,
-  bayangan halus, dan emas hanya sebagai aksen.
+  Rembulan v1.3.0 — tampilan soft minimalis.
+  Latar krem berserat halus, kartu putih gading dengan bayangan lembut,
+  garis putus-putus tipis di dalam kartu besar, emas hanya sebagai aksen.
+  Nama kelas sk-* dipertahankan supaya semua halaman tetap memakai satu sumber gaya.
 */
 
 :root {
   color-scheme: light;
 
-  --bg: #fbf6ea;
-  --surface: #fffdf8;
+  --bg: #ece6d6;
+  --surface: #fdfbf6;
   --surface-2: #ffffff;
-  --border: #eadfc6;
-  --border-strong: #dccba0;
-  --text: #2e2313;
-  --text-soft: #5a4630;
-  --muted: #7a6a4c;
-  --gold: #d0a63a;
-  --gold-strong: #b88a22;
-  --gold-soft: #f8ecc2;
-  --radius: 20px;
-  --radius-sm: 12px;
-  --shadow-sm: 0 1px 2px rgb(60 40 10 / 0.06);
-  --shadow: 0 1px 2px rgb(60 40 10 / 0.06), 0 12px 24px -16px rgb(60 40 10 / 0.28);
-  --shadow-lg: 0 -8px 24px -12px rgb(60 40 10 / 0.25);
+  --tint: #f6f1e4;
+  --border: #ece3cf;
+  --border-strong: #e1d6bb;
+  --dash: #ddd0b2;
+  --text: #2b2418;
+  --text-soft: #5c4d36;
+  --muted: #8a7d62;
+  --gold: #d9b04a;
+  --gold-strong: #b8902f;
+  --gold-soft: #f8edc4;
+  --terra: #b45309;
+  --tan: #dcc3a8;
+  --radius: 26px;
+  --radius-sm: 16px;
+  --shadow-sm: 0 1px 2px rgb(80 60 20 / 0.06);
+  --shadow: 0 1px 2px rgb(80 60 20 / 0.05), 0 12px 28px -16px rgb(80 60 20 / 0.32);
+  --shadow-up: 0 -10px 30px -18px rgb(80 60 20 / 0.4);
 }
 
 html,
@@ -38,11 +42,13 @@ body,
 
 body {
   margin: 0;
-  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
   background-color: var(--bg);
-  background-image: radial-gradient(120% 60% at 50% 0%, rgba(240, 214, 140, 0.28) 0%, rgba(240, 214, 140, 0) 70%);
-  background-repeat: no-repeat;
+  /* serat kain halus */
+  background-image: repeating-linear-gradient(0deg, rgb(120 100 60 / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(120 100 60 / 0.035) 0 1px, transparent 1px 3px);
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
@@ -61,12 +67,16 @@ select {
   font-size: 16px;
 }
 
+:focus-visible {
+  outline: 2px solid var(--gold-strong);
+  outline-offset: 2px;
+}
+
 @layer components {
-  /* Kelas lama dipertahankan sebagai no-op (jahitan dihapus) */
-  .sk-stitch {
-    position: relative;
-  }
+  /* Kelas lama dipertahankan sebagai no-op */
+  .sk-stitch,
   .sk-nostitch {
+    position: relative;
   }
 
   /* Kartu */
@@ -77,11 +87,26 @@ select {
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
+  /* Garis putus-putus di dalam kartu besar */
+  .sk-dash::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 1px dashed var(--dash);
+    border-radius: calc(var(--radius) - 9px);
+    pointer-events: none;
+  }
 
-  /* Panel header */
+  /* Header aplikasi */
+  .sk-header {
+    background: linear-gradient(180deg, #fdfbf6 0%, #f6f1e4 100%);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 8px 20px -16px rgb(80 60 20 / 0.55);
+  }
+
+  /* Panel header lama */
   .sk-leather {
-    position: relative;
-    background: rgba(255, 253, 248, 0.88);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
@@ -96,29 +121,29 @@ select {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .sk-inset::placeholder {
-    color: #a89670;
+    color: #aa9d80;
   }
   .sk-inset:focus,
   .sk-inset:focus-within {
     outline: none;
     border-color: var(--gold-strong);
-    box-shadow: 0 0 0 3px rgba(208, 166, 58, 0.3);
+    box-shadow: 0 0 0 4px rgb(217 176 74 / 0.22);
   }
 
-  /* Tombol utama: emas */
+  /* Tombol utama: emas lembut */
   .sk-gold {
-    background: linear-gradient(180deg, #e6c158 0%, #d0a63a 100%);
-    border: 1px solid rgba(143, 106, 22, 0.35);
-    color: #2e2313;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 6px 14px -8px rgba(168, 120, 20, 0.7);
+    background: linear-gradient(180deg, #f3dd93 0%, #e4c366 100%);
+    border: 1px solid rgb(184 144 47 / 0.35);
+    color: #3b2a07;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.65) inset, 0 8px 16px -10px rgb(170 125 20 / 0.7);
     transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
   }
   .sk-gold:hover:not(:disabled) {
-    filter: brightness(1.04);
+    filter: brightness(1.03);
   }
   .sk-gold:active:not(:disabled) {
     transform: scale(0.97);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.4) inset;
   }
   .sk-gold:disabled {
     opacity: 0.5;
@@ -128,12 +153,12 @@ select {
   .sk-cream {
     background: var(--surface-2);
     border: 1px solid var(--border-strong);
-    color: #4a3315;
+    color: #4a3a22;
     box-shadow: var(--shadow-sm);
     transition: transform 0.1s ease, background-color 0.15s ease;
   }
   .sk-cream:hover:not(:disabled) {
-    background: #fbf6ea;
+    background: var(--tint);
   }
   .sk-cream:active:not(:disabled) {
     transform: scale(0.97);
@@ -144,10 +169,10 @@ select {
 
   /* Tombol bahaya */
   .sk-danger {
-    background: #c5503a;
-    border: 1px solid #a8412d;
+    background: #c2573f;
+    border: 1px solid #a8452f;
     color: #fff6f1;
-    box-shadow: 0 6px 14px -8px rgba(150, 50, 30, 0.7);
+    box-shadow: 0 8px 16px -10px rgb(150 50 30 / 0.7);
     transition: transform 0.1s ease, filter 0.15s ease;
   }
   .sk-danger:hover:not(:disabled) {
@@ -160,44 +185,72 @@ select {
     opacity: 0.5;
   }
 
-  /* Pelat emas (ikon bulat, batang grafik) */
+  /* Ikon bulat: tint emas lembut, tanpa kilap */
   .sk-plate {
-    background: linear-gradient(180deg, #ecca6c 0%, #d0a63a 100%);
+    background: #f6ebc6;
     border: 0;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+    color: #6b4e10;
   }
   .sk-medal {
-    box-shadow: 0 0 0 4px var(--gold-soft), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+    box-shadow: none;
+  }
+
+  /* Batang grafik */
+  .sk-bar {
+    background: var(--tan);
+    border-radius: 6px 6px 2px 2px;
+    transition: height 0.4s ease;
+  }
+  .sk-bar[data-top="true"] {
+    background: var(--terra);
+  }
+  .sk-meter {
+    background: var(--tint);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .sk-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ecd185, #dcb957);
   }
 
   /* Navigasi bawah */
   .sk-nav {
-    background: rgba(255, 253, 248, 0.92);
+    background: rgb(253 251 246 / 0.94);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-up);
   }
   .sk-nav-item {
     color: var(--muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
   }
   .sk-nav-item:active {
     background: var(--gold-soft);
   }
+  .sk-nav-active {
+    color: #3b2a07;
+    background: linear-gradient(180deg, #f9eec3 0%, #eed68f 100%);
+    border: 1px solid rgb(201 160 60 / 0.4);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.75) inset, 0 10px 18px -10px rgb(170 125 20 / 0.6);
+    transform: translateY(-6px);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
 
   /* Bingkai foto */
   .sk-frame {
-    border-radius: 14px;
-    padding: 0;
+    border-radius: 18px;
     overflow: hidden;
     border: 1px solid var(--border);
-    background: #f3ead2;
-    box-shadow: var(--shadow-sm);
+    background: var(--tint);
   }
   .sk-frame > .sk-frame-inner {
-    border-radius: 13px;
+    border-radius: 17px;
     overflow: hidden;
-    background: #f3ead2;
+    background: var(--tint);
   }
 
   .sk-divider {
@@ -206,9 +259,9 @@ select {
     background: var(--border);
   }
 
-  /* Teks judul (dulu "tercetak") */
+  /* Teks judul */
   .sk-deboss {
-    color: #3b2a07;
+    color: var(--text);
   }
 
   /* Tombol segmen */
@@ -216,20 +269,36 @@ select {
     display: flex;
     padding: 4px;
     gap: 4px;
+    background: var(--tint);
   }
   .sk-seg-item {
     flex: 1;
-    border-radius: 9px;
+    border-radius: 12px;
     padding: 10px 8px;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 14px;
     color: var(--muted);
     transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
   .sk-seg-item[data-active="true"] {
-    background: linear-gradient(180deg, #e6c158 0%, #d0a63a 100%);
-    color: #2e2313;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 4px 10px -6px rgba(168, 120, 20, 0.7);
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgb(80 60 20 / 0.1), 0 4px 10px -6px rgb(80 60 20 / 0.35);
+  }
+
+  /* Lembar dari bawah */
+  .sk-sheet {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom: 0;
+    animation: rb-sheet 0.22s ease-out;
+  }
+
+  /* Kerangka memuat */
+  .sk-skel {
+    background: linear-gradient(90deg, #efe8d6 0%, #f8f3e6 50%, #efe8d6 100%);
+    background-size: 200% 100%;
+    animation: rb-shimmer 1.3s linear infinite;
   }
 }
 
@@ -247,13 +316,38 @@ select {
   animation: rb-pop 0.2s ease-out;
 }
 
+/* Posisi akhir sama dengan -translate-x-1/2 pada lembar, jadi tidak melompat */
+@keyframes rb-sheet {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 28px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes rb-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rb-pop {
+  .rb-pop,
+  .sk-sheet,
+  .sk-skel {
     animation: none;
   }
   .sk-gold,
   .sk-cream,
-  .sk-danger {
+  .sk-danger,
+  .sk-nav-active,
+  .sk-bar {
     transition: none;
   }
 }

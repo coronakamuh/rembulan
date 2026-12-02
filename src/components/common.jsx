@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-/* Foto bunga dalam bingkai emas */
-export function FotoBunga({ path, className, rounded = true }) {
+/* Foto bunga dalam bingkai lembut */
+export function FotoBunga({ path, className }) {
   const src = urlFoto(path);
   return (
     <div className={cn("sk-frame", className)}>
@@ -13,7 +13,7 @@ export function FotoBunga({ path, className, rounded = true }) {
         {src ? (
           <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-gold-500/70">
+          <div className="flex h-full w-full items-center justify-center text-gold-400/80">
             <Flower2 className="h-1/2 w-1/2" strokeWidth={1.5} />
           </div>
         )}
@@ -22,22 +22,39 @@ export function FotoBunga({ path, className, rounded = true }) {
   );
 }
 
-export function Memuat({ teks = "Memuat..." }) {
+/* Kerangka memuat: bentuk kartu berkilau, terasa lebih cepat daripada spinner */
+export function Memuat({ teks = "Memuat...", spinner = false, jumlah = 3 }) {
+  if (spinner) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-16 text-ink-800" role="status">
+        <Loader2 className="h-7 w-7 animate-spin text-gold-500" />
+        <p className="text-sm font-semibold">{teks}</p>
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-ink-800">
-      <Loader2 className="h-7 w-7 animate-spin text-gold-500" />
-      <p className="text-sm font-bold">{teks}</p>
+    <div className="space-y-3" role="status" aria-busy="true">
+      <span className="sr-only">{teks}</span>
+      {Array.from({ length: jumlah }).map((_, i) => (
+        <div key={i} className="sk-card flex items-center gap-3 p-3">
+          <div className="sk-skel h-14 w-14 shrink-0 rounded-2xl" />
+          <div className="flex-1 space-y-2">
+            <div className="sk-skel h-3.5 w-2/3 rounded-full" />
+            <div className="sk-skel h-3 w-1/3 rounded-full" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
 export function Kosong({ ikon: Ikon = Flower2, judul, teks, children }) {
   return (
-    <div className="sk-card mx-auto mt-6 flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <div className="sk-plate sk-medal flex h-16 w-16 items-center justify-center rounded-full text-ink-800">
-        <Ikon className="h-8 w-8" strokeWidth={1.6} />
+    <div className="sk-card sk-dash mx-auto mt-6 flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <div className="sk-plate sk-medal flex h-16 w-16 items-center justify-center rounded-full">
+        <Ikon className="h-8 w-8" strokeWidth={1.5} />
       </div>
-      <h3 className="mt-2 font-display text-lg font-bold text-ink-900">{judul}</h3>
+      <h3 className="mt-2 text-lg font-bold text-ink-900">{judul}</h3>
       {teks && <p className="text-sm text-ink-700">{teks}</p>}
       {children}
     </div>
@@ -66,7 +83,7 @@ export function Konfirmasi({ buka, onTutup, judul, teks, labelYa = "Ya, hapus", 
 export function JudulHalaman({ judul, aksi }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="sk-deboss font-display text-2xl font-extrabold">{judul}</h2>
+      <h2 className="text-[22px] font-bold tracking-tight text-ink-900">{judul}</h2>
       {aksi}
     </div>
   );

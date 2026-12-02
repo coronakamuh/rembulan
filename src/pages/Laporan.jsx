@@ -21,6 +21,13 @@ const PERIODE = [
   { id: "bulan", label: "Bulan" },
 ];
 
+// Semua tanggal dari awal sampai akhir (termasuk hari tanpa penjualan)
+function deretTanggal(dari, sampai) {
+  const hasil = [];
+  for (let t = dari; t <= sampai; t = tambahHari(t, 1)) hasil.push(t);
+  return hasil;
+}
+
 export default function Laporan({ versi }) {
   const toast = useToast();
   const [periode, setPeriode] = useState("hari");
@@ -77,13 +84,24 @@ export default function Laporan({ versi }) {
         perBunga[it.nama_bunga].total += Number(it.subtotal);
       });
     });
-    const terlaris = Object.values(perBunga).sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
-    const harian = Object.values(perHari).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1));
-    return { omzet, tunai, transfer, qty, nota: rows.length, terlaris, harian };
+    const bunga = Object.values(perBunga).sort((a, b) => b.total - a.total);
+    return { omzet, tunai, transfer, qty, nota: rows.length, bunga, perHari };
   }, [rows]);
 
-  const maksTerlaris = ringkas?.terlaris[0]?.jumlah || 1;
-  const maksHarian = Math.max(1, ...(ringkas?.harian || []).map((h) => h.total));
+  // Data grafik: satu batang per hari, hari tertinggi diberi warna lain
+  const grafik = useMemo(() => {
+    if (!ringkas || periode === "hari") return null;
+    const deret = deretTanggal(rentang.dari, rentang.sampai).map((tgl) => ({
+      tanggal: tgl,
+      total: ringkas.perHari[tgl]?.total || 0,
+      nota: ringkas.perHari[tgl]?.nota || 0,
+    }));
+    const maks = Math.max(1, ...deret.map((d) => d.total));
+    const hariTop = deret.reduce((a, b) => (b.total > a.total ? b : a), deret[0]);
+    return { deret, maks, hariTop };
+  }, [ringkas, periode, rentang]);
+
+  const langkahLabel = grafik && grafik.deret.length <= 8 ? 1 : 5;
 
   return (
     <div>
@@ -109,7 +127,7 @@ export default function Laporan({ versi }) {
           <Button variant="cream" size="icon" onClick={() => setPatokBulan(geserBulan(patokBulan, -1))} aria-label="Bulan sebelumnya">
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <span className="font-display text-lg font-bold text-ink-900">{namaBulan(patokBulan)}</span>
+          <span className="text-lg font-bold tracking-tight text-ink-900">{namaBulan(patokBulan)}</span>
           <Button
             variant="cream"
             size="icon"
@@ -123,7 +141,7 @@ export default function Laporan({ versi }) {
       )}
 
       {periode !== "bulan" && (
-        <p className="sk-deboss mb-3 px-1 text-xs font-extrabold">
+        <p className="mb-3 px-1 text-xs font-semibold text-ink-700">
           {rentang.dari === rentang.sampai
             ? tanggalPendek(rentang.dari)
             : `${tanggalPendek(rentang.dari)} sampai ${tanggalPendek(rentang.sampai)}`}
@@ -136,11 +154,10 @@ export default function Laporan({ versi }) {
         <Kosong ikon={BarChart3} judul="Belum ada penjualan" teks="Tidak ada penjualan pada periode ini." />
       ) : (
         <div className="space-y-4">
-          <div className="sk-card p-5 text-center">
-            <p className="text-xs font-extrabold uppercase tracking-widest text-ink-700">Total penjualan</p>
-            <p className="mt-1 font-display text-4xl font-extrabold text-ink-900">{rupiah(ringkas.omzet)}</p>
-            <hr className="sk-divider my-4" />
-            <div className="grid grid-cols-2 gap-3 text-left">
+          <div className="sk-card sk-dash p-6 text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-700/80">Total penjualan</p>
+            <p className="mt-1 text-4xl font-bold tracking-tight text-ink-900">{rupiah(ringkas.omzet)}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 text-left">
               <Stat label="Transaksi" nilai={ringkas.nota} />
               <Stat label="Bunga terjual" nilai={ringkas.qty} />
               <Stat label="Tunai" nilai={rupiah(ringkas.tunai)} kecil />
@@ -148,51 +165,69 @@ export default function Laporan({ versi }) {
             </div>
           </div>
 
-          <div className="sk-card p-5">
-            <h3 className="mb-3 font-display text-lg font-bold text-ink-900">Bunga terlaris</h3>
-            <ol className="space-y-3">
-              {ringkas.terlaris.map((b, i) => (
-                <li key={b.nama}>
-                  <div className="mb-1 flex justify-between gap-3 text-sm">
-                    <span className="truncate font-extrabold text-ink-900">
-                      {i + 1}. {b.nama}
-                    </span>
-                    <span className="shrink-0 font-bold text-ink-700">{b.jumlah} terjual</span>
-                  </div>
-                  <div className="sk-inset h-3.5 overflow-hidden rounded-full p-[2px]">
+          {grafik && (
+            <div className="sk-card sk-dash p-6">
+              <div className="mb-4 flex items-baseline justify-between gap-3">
+                <h3 className="text-lg font-bold tracking-tight text-ink-900">Penjualan per hari</h3>
+                {grafik.hariTop.total > 0 && (
+                  <span className="text-xs font-semibold text-terra">
+                    Tertinggi {rupiah(grafik.hariTop.total)}
+                  </span>
+                )}
+              </div>
+              <div
+                className="flex h-36 items-end gap-[3px]"
+                role="img"
+                aria-label={`Grafik penjualan per hari. Tertinggi ${rupiah(grafik.hariTop.total)} pada ${tanggalPendek(grafik.hariTop.tanggal)}`}
+              >
+                {grafik.deret.map((d) => (
+                  <div
+                    key={d.tanggal}
+                    className="flex h-full flex-1 items-end"
+                    title={`${tanggalPendek(d.tanggal)}: ${rupiah(d.total)} (${d.nota} nota)`}
+                  >
                     <div
-                      className="sk-plate h-full rounded-full"
-                      style={{ width: `${Math.max(6, (b.jumlah / maksTerlaris) * 100)}%` }}
+                      className="sk-bar w-full"
+                      data-top={d.tanggal === grafik.hariTop.tanggal && d.total > 0}
+                      style={{ height: `${Math.max(d.total > 0 ? 5 : 2, (d.total / grafik.maks) * 100)}%` }}
                     />
                   </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {ringkas.harian.length > 1 && (
-            <div className="sk-card p-5">
-              <h3 className="mb-3 font-display text-lg font-bold text-ink-900">Per hari</h3>
-              <ul className="space-y-3">
-                {ringkas.harian.map((h) => (
-                  <li key={h.tanggal}>
-                    <div className="mb-1 flex justify-between gap-3 text-sm">
-                      <span className="font-extrabold text-ink-900">{tanggalPendek(h.tanggal)}</span>
-                      <span className="font-bold text-ink-700">
-                        {rupiah(h.total)} · {h.nota} nota
-                      </span>
-                    </div>
-                    <div className="sk-inset h-3 overflow-hidden rounded-full p-[2px]">
-                      <div
-                        className="sk-plate h-full rounded-full"
-                        style={{ width: `${Math.max(4, (h.total / maksHarian) * 100)}%` }}
-                      />
-                    </div>
-                  </li>
                 ))}
-              </ul>
+              </div>
+              <div className="mt-2 flex gap-[3px] text-[10px] font-medium text-ink-700/80" aria-hidden="true">
+                {grafik.deret.map((d, i) => (
+                  <span key={d.tanggal} className="relative h-3 flex-1">
+                    {i % langkahLabel === 0 && (
+                      <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">
+                        {Number(d.tanggal.slice(8))}
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
+
+          <div className="sk-card sk-dash p-6">
+            <h3 className="mb-1 text-lg font-bold tracking-tight text-ink-900">Omzet per bunga</h3>
+            <ul>
+              {ringkas.bunga.map((b, i) => (
+                <li
+                  key={b.nama}
+                  className={`flex items-center gap-3 py-3 ${i > 0 ? "border-t border-cream-300/80" : ""}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink-900">{b.nama}</p>
+                    <p className="text-xs text-ink-700/80">{b.jumlah} terjual</p>
+                  </div>
+                  <span className="shrink-0 font-semibold text-ink-900">{rupiah(b.total)}</span>
+                  <span className="w-10 shrink-0 text-right text-sm text-ink-700/80">
+                    {Math.round((b.total / ringkas.omzet) * 100)}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
     </div>
@@ -201,9 +236,9 @@ export default function Laporan({ versi }) {
 
 function Stat({ label, nilai, kecil }) {
   return (
-    <div className="sk-inset px-3 py-2.5">
-      <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-700">{label}</p>
-      <p className={`font-display font-extrabold text-ink-900 ${kecil ? "text-[15px]" : "text-xl"}`}>{nilai}</p>
+    <div className="rounded-2xl bg-cream-100 px-3 py-2.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-700/80">{label}</p>
+      <p className={`font-bold tracking-tight text-ink-900 ${kecil ? "text-[15px]" : "text-xl"}`}>{nilai}</p>
     </div>
   );
 }
