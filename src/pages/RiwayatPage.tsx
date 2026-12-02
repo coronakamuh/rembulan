@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banknote, ChevronDown, Landmark, ReceiptText, Trash2 } from "lucide-react";
+import { Banknote, ChevronDown, Landmark, Phone, ReceiptText, Trash2 } from "lucide-react";
 import { rupiah, tanggalPendek } from "@/lib/format";
 import { kelompokPerTanggal } from "@/lib/rekap";
 import type { Penjualan } from "@/lib/tipe";
@@ -84,6 +84,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                           </p>
                           <p className="text-xs font-bold text-ink-700">
                             {jam} · {p.metode === "transfer" ? "Transfer" : "Tunai"}
+                            {p.rb_penjualan_item.length > 1 ? ` · ${p.rb_penjualan_item.length} bouquet` : ""}
                           </p>
                         </div>
                         <span className="font-display text-base font-extrabold text-ink-900">{rupiah(p.total)}</span>
@@ -92,14 +93,28 @@ export default function RiwayatPage({ versi }: { versi: number }) {
 
                       {buka && (
                         <div className="border-t border-cream-300 bg-cream-100/60 px-3.5 pb-3.5 pt-3">
-                          <ul className="space-y-1.5 text-sm">
+                          {p.no_hp && (
+                            <a
+                              href={`tel:${p.no_hp}`}
+                              className="mb-2.5 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-600"
+                            >
+                              <Phone className="h-4 w-4" /> {p.no_hp}
+                            </a>
+                          )}
+                          <ul className="space-y-2 text-sm">
                             {p.rb_penjualan_item.map((it) => (
                               <li key={it.id} className="flex justify-between gap-3">
-                                <span className="text-ink-800">
-                                  {it.nama_bunga}{" "}
-                                  <span className="text-ink-700/80">
-                                    {it.jumlah} x {rupiah(it.harga)}
-                                  </span>
+                                <span className="min-w-0 text-ink-800">
+                                  {it.nama_bunga}
+                                  {it.jumlah > 1 && (
+                                    <span className="text-ink-700/80">
+                                      {" "}
+                                      {it.jumlah} x {rupiah(it.harga)}
+                                    </span>
+                                  )}
+                                  {it.catatan && (
+                                    <span className="mt-0.5 block text-xs text-ink-700/80">{it.catatan}</span>
+                                  )}
                                 </span>
                                 <span className="font-extrabold">{rupiah(it.subtotal)}</span>
                               </li>

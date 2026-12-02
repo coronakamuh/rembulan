@@ -1,33 +1,44 @@
-import { useEffect, useMemo, useState } from "react";
-import { Banknote, ChevronRight, Flower2, Landmark, Loader2, Minus, Plus, ReceiptText, ShoppingBag, X } from "lucide-react";
-import { rupiah } from "@/lib/format";
+import { useState } from "react";
+import { Banknote, ChevronRight, Landmark, Loader2, Plus, ReceiptText, ShoppingBag, Trash2, X } from "lucide-react";
+import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
 import type { Metode, Penjualan } from "@/lib/tipe";
-import { useBunga } from "@/store/bunga";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { FotoBunga, Memuat, Kosong, JudulHalaman } from "@/components/common";
+import { JudulHalaman } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
-/** Keranjang: id bunga -> jumlah. */
-type Keranjang = Record<string, number>;
+const MAKS_CATATAN = 200;
 
-interface JualPageProps {
-  keKatalog: () => void;
-  onTersimpan?: () => void;
+/** Satu bouquet di formulir. Harga disimpan sebagai teks berformat titik ("12.500"). */
+interface Bouquet {
+  kunci: number;
+  nama: string;
+  harga: string;
+  catatan: string;
 }
 
-export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
+let urutKunci = 0;
+const bouquetBaru = (): Bouquet => ({ kunci: ++urutKunci, nama: "", harga: "", catatan: "" });
+
+/** No. HP: spasi dan strip dibuang; kosong boleh, kalau diisi harus 9 sampai 15 angka (boleh diawali +). */
+function rapikanHp(mentah: string): string {
+  return mentah.replace(/[\s-]/g, "");
+}
+function hpValid(hp: string): boolean {
+  return hp === "" || /^\+?\d{9,15}$/.test(hp);
+}
+
+export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) {
   const toast = useToast();
-  const bunga = useBunga((s) => s.daftar);
-  const muat = useBunga((s) => s.muat);
   const simpanPenjualan = usePenjualan((s) => s.simpan);
   const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
-  const [keranjang, setKeranjang] = useState<Keranjang>({});
   const [pembeli, setPembeli] = useState("");
+  const [noHp, setNoHp] = useState("");
+  const [daftar, setDaftar] = useState<Bouquet[]>(() => [bouquetBaru()]);
   const [metode, setMetode] = useState<Metode>("tunai");
   const [menyimpan, setMenyimpan] = useState(false);
   const [bukaBayar, setBukaBayar] = useState(false);
@@ -35,45 +46,45 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
   const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
 
-  useEffect(() => {
-    muat().then((ok) => {
-      if (!ok) toast("Gagal memuat katalog", "gagal");
-    });
-  }, [muat, toast]);
+  const total = daftar.reduce((t, b) => t + bacaAngka(b.harga), 0);
+  const lengkap = daftar.every((b) => b.nama.trim() !== "" && bacaAngka(b.harga) > 0);
 
-  const { total, jumlahItem } = useMemo(() => {
-    let t = 0;
-    let n = 0;
-    (bunga || []).forEach((b) => {
-      const q = keranjang[b.id] || 0;
-      t += q * Number(b.harga);
-      n += q;
-    });
-    return { total: t, jumlahItem: n };
-  }, [bunga, keranjang]);
+  function ubah(kunci: number, bagian: Partial<Bouquet>) {
+    setDaftar((d) => d.map((b) => (b.kunci === kunci ? { ...b, ...bagian } : b)));
+  }
+  function tambah() {
+    setDaftar((d) => [...d, bouquetBaru()]);
+  }
+  function hapusBaris(kunci: number) {
+    setDaftar((d) => (d.length > 1 ? d.filter((b) => b.kunci !== kunci) : d));
+  }
 
-  // Kalau keranjang dikosongkan, sheet pembayaran ikut tertutup
-  useEffect(() => {
-    if (jumlahItem === 0) setBukaBayar(false);
-  }, [jumlahItem]);
-
-  function ubahJumlah(id: string, delta: number) {
-    setKeranjang((k) => {
-      const baru = Math.max(0, (k[id] || 0) + delta);
-      const salinan = { ...k };
-      if (baru === 0) delete salinan[id];
-      else salinan[id] = baru;
-      return salinan;
-    });
+  function lanjut() {
+    if (!lengkap) {
+      toast("Isi nama dan harga setiap bouquet", "gagal");
+      return;
+    }
+    if (!hpValid(rapikanHp(noHp))) {
+      toast("No. HP tidak valid (9 sampai 15 angka)", "gagal");
+      return;
+    }
+    setBukaBayar(true);
   }
 
   async function simpan() {
-    if (jumlahItem === 0) return;
     const totalSimpan = total;
     setMenyimpan(true);
-    const items = Object.entries(keranjang).map(([bunga_id, jumlah]) => ({ bunga_id, jumlah }));
     try {
-      await simpanPenjualan({ pembeli, metode, items });
+      await simpanPenjualan({
+        pembeli: pembeli.trim(),
+        noHp: rapikanHp(noHp),
+        metode,
+        items: daftar.map((b) => ({
+          nama: b.nama.trim(),
+          harga: bacaAngka(b.harga),
+          catatan: b.catatan.trim() || null,
+        })),
+      });
     } catch {
       setMenyimpan(false);
       toast("Gagal menyimpan penjualan. Coba lagi.", "gagal");
@@ -82,8 +93,9 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
     setMenyimpan(false);
     toast(`Penjualan ${rupiah(totalSimpan)} tersimpan`);
     setBukaBayar(false);
-    setKeranjang({});
+    setDaftar([bouquetBaru()]);
     setPembeli("");
+    setNoHp("");
     setMetode("tunai");
     setTerakhir(null);
     onTersimpan?.();
@@ -95,23 +107,8 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
     if (terbaru && Number(terbaru.total) === totalSimpan) setTerakhir(terbaru);
   }
 
-  if (bunga === null) return <Memuat bentuk="jual" />;
-
-  if (bunga.length === 0) {
-    return (
-      <div>
-        <JudulHalaman judul="Catat Penjualan" />
-        <Kosong judul="Katalog masih kosong" teks="Tambahkan bunga di katalog dulu, lalu catat penjualannya di sini.">
-          <Button className="mt-3" onClick={keKatalog}>
-            <Flower2 className="h-4 w-4" /> Ke Katalog
-          </Button>
-        </Kosong>
-      </div>
-    );
-  }
-
   return (
-    <div className={jumlahItem > 0 ? "pb-28" : ""}>
+    <div className="pb-28">
       <JudulHalaman judul="Catat Penjualan" />
 
       {terakhir && (
@@ -134,83 +131,115 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
         </div>
       )}
 
-      <p className="mb-3 text-sm font-semibold text-ink-700">Pilih bunga yang terjual:</p>
+      <div className="sk-card space-y-3 p-4">
+        <div>
+          <Label htmlFor="pembeli">Nama pembeli</Label>
+          <Input id="pembeli" placeholder="Boleh dikosongkan" value={pembeli} onChange={(e) => setPembeli(e.target.value)} />
+        </div>
+        <div>
+          <Label htmlFor="nohp">No. HP</Label>
+          <Input
+            id="nohp"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="Contoh: 08123456789"
+            value={noHp}
+            onChange={(e) => setNoHp(e.target.value.replace(/[^\d+\s-]/g, ""))}
+          />
+        </div>
+      </div>
 
-      <ul className="space-y-3">
-        {bunga.map((b) => {
-          const q = keranjang[b.id] || 0;
-          return (
-            <li
-              key={b.id}
-              className={`sk-card flex items-center gap-3 p-2.5 transition-shadow ${q > 0 ? "ring-2 ring-gold-400" : ""}`}
-            >
-              <FotoBunga path={b.foto_path} className="h-16 w-16 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-base font-bold text-ink-900">{b.nama}</p>
-                <p className="text-sm font-bold text-gold-600">{rupiah(b.harga)}</p>
-              </div>
-              {q === 0 ? (
-                <Button size="icon" onClick={() => ubahJumlah(b.id, 1)} aria-label={`Tambah ${b.nama}`}>
-                  <Plus className="h-5 w-5" />
+      <ul className="mt-4 space-y-3">
+        {daftar.map((b, i) => (
+          <li key={b.kunci} className="sk-card space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <p className="font-display text-base font-bold text-ink-900">Bouquet {i + 1}</p>
+              {daftar.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-[#a44a37]"
+                  onClick={() => hapusBaris(b.kunci)}
+                  aria-label={`Hapus bouquet ${i + 1}`}
+                >
+                  <Trash2 className="h-4 w-4" />
                 </Button>
-              ) : (
-                <div className="sk-inset flex items-center gap-1 p-1">
-                  <Button
-                    variant="cream"
-                    className="h-10 w-10 rounded-lg px-0"
-                    onClick={() => ubahJumlah(b.id, -1)}
-                    aria-label={`Kurangi ${b.nama}`}
-                  >
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <span className="w-8 text-center text-base font-bold">{q}</span>
-                  <Button
-                    className="h-10 w-10 rounded-lg px-0"
-                    onClick={() => ubahJumlah(b.id, 1)}
-                    aria-label={`Tambah ${b.nama}`}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
               )}
-            </li>
-          );
-        })}
+            </div>
+            <div>
+              <Label htmlFor={`nama-${b.kunci}`}>Nama bunga</Label>
+              <Input
+                id={`nama-${b.kunci}`}
+                placeholder="Contoh: Bouquet mawar merah"
+                value={b.nama}
+                onChange={(e) => ubah(b.kunci, { nama: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor={`harga-${b.kunci}`}>Harga (Rp)</Label>
+              <Input
+                id={`harga-${b.kunci}`}
+                inputMode="numeric"
+                placeholder="0"
+                value={b.harga}
+                onChange={(e) => ubah(b.kunci, { harga: formatTitik(e.target.value) })}
+              />
+            </div>
+            <div>
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor={`catatan-${b.kunci}`}>Catatan</Label>
+                <span className="text-[11px] font-medium text-ink-700/70">
+                  {b.catatan.length}/{MAKS_CATATAN}
+                </span>
+              </div>
+              <Textarea
+                id={`catatan-${b.kunci}`}
+                rows={3}
+                maxLength={MAKS_CATATAN}
+                placeholder="Opsional"
+                value={b.catatan}
+                onChange={(e) => ubah(b.kunci, { catatan: e.target.value.slice(0, MAKS_CATATAN) })}
+              />
+            </div>
+          </li>
+        ))}
       </ul>
 
-      {/* Bar ringkas: hanya total dan tombol lanjut, tidak menutupi daftar */}
-      {jumlahItem > 0 && (
-        <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
-          <div className="sk-card rb-pop flex items-center justify-between gap-3 p-3">
-            <div className="pl-1">
-              <p className="text-xs font-semibold text-ink-700">{jumlahItem} item</p>
-              <p className="font-display text-xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
-            </div>
-            <Button onClick={() => setBukaBayar(true)}>
-              Lanjut <ChevronRight className="h-4 w-4" />
-            </Button>
+      <Button variant="cream" className="mt-3 w-full" onClick={tambah}>
+        <Plus className="h-4 w-4" /> Tambah bouquet
+      </Button>
+
+      {/* Bar ringkas: jumlah bouquet, total, dan tombol lanjut */}
+      <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
+        <div className="sk-card flex items-center justify-between gap-3 p-3">
+          <div className="pl-1">
+            <p className="text-xs font-semibold text-ink-700">{daftar.length} bouquet</p>
+            <p className="font-display text-xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
           </div>
+          <Button onClick={lanjut} disabled={!lengkap}>
+            Lanjut <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
-      )}
+      </div>
 
       {/* Sheet pembayaran */}
       <Dialog open={bukaBayar} onOpenChange={(o) => !menyimpan && setBukaBayar(o)}>
         <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogTitle>Selesaikan penjualan</DialogTitle>
           <DialogDescription>
-            {jumlahItem} item · {rupiah(total)}
+            {daftar.length} bouquet · {rupiah(total)}
           </DialogDescription>
 
           <div className="mt-4 space-y-4">
-            <div>
-              <Label htmlFor="pembeli">Nama pembeli</Label>
-              <Input
-                id="pembeli"
-                placeholder="Boleh dikosongkan"
-                value={pembeli}
-                onChange={(e) => setPembeli(e.target.value)}
-              />
-            </div>
+            <ul className="space-y-1.5 text-sm">
+              {daftar.map((b) => (
+                <li key={b.kunci} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate text-ink-800">{b.nama.trim()}</span>
+                  <span className="font-extrabold">{rupiah(bacaAngka(b.harga))}</span>
+                </li>
+              ))}
+            </ul>
 
             <div>
               <p className="mb-1.5 text-sm font-semibold text-ink-700">Metode bayar</p>

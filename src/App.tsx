@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { APP_NAME, APP_VERSION } from "@/lib/utils";
+import { usePengaturan } from "@/store/pengaturan";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/toast";
 import { Konfirmasi, Memuat } from "@/components/common";
@@ -24,22 +25,23 @@ const RiwayatPage = lazy(() => import("@/pages/RiwayatPage"));
 const LaporanPage = lazy(() => import("@/pages/LaporanPage"));
 const PengaturanPage = lazy(() => import("@/pages/PengaturanPage"));
 
-type TabMenu = "katalog" | "jual" | "riwayat" | "laporan";
+type TabMenu = "jual" | "katalog" | "riwayat" | "laporan";
 // Pengaturan dibuka dari ikon roda gigi di kepala, bukan dari menu bawah
 type TabId = TabMenu | "pengaturan";
 
+// Jual adalah halaman utama: urutan pertama dan tab bawaan
 const TAB: { id: TabMenu; label: string; ikon: LucideIcon }[] = [
-  { id: "katalog", label: "Katalog", ikon: Flower2 },
   { id: "jual", label: "Jual", ikon: ShoppingBag },
+  { id: "katalog", label: "Katalog", ikon: Flower2 },
   { id: "riwayat", label: "Riwayat", ikon: ReceiptText },
   { id: "laporan", label: "Laporan", ikon: BarChart3 },
 ];
 
-// Tab disimpan di URL (#katalog, #jual, ...) supaya refresh dan tombol Back berfungsi
+// Tab disimpan di URL (#jual, #katalog, ...) supaya refresh dan tombol Back berfungsi
 function tabDariHash(): TabId {
   const h = window.location.hash.replace("#", "");
   if (h === "pengaturan") return "pengaturan";
-  return TAB.find((t) => t.id === h)?.id ?? "katalog";
+  return TAB.find((t) => t.id === h)?.id ?? "jual";
 }
 
 export default function App() {
@@ -109,6 +111,22 @@ function TidakDiizinkan({ email }: { email?: string }) {
   );
 }
 
+/** Logo di kepala: memakai logo yang sudah diatur di Pengaturan; kalau belum ada, ikon bulan. */
+function LogoMerek() {
+  const logo = usePengaturan((s) => s.pengaturan.logo);
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 via-gold-200 to-cream-50 p-[2px] shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-cream-50 to-gold-100">
+        {logo ? (
+          <img src={logo} alt="" className="h-full w-full object-contain p-1" />
+        ) : (
+          <Moon className="h-6 w-6 fill-gold-200 text-gold-500" strokeWidth={1.6} aria-hidden="true" />
+        )}
+      </span>
+    </span>
+  );
+}
+
 function Beranda() {
   const [tab, setTab] = useState<TabId>(tabDariHash);
   const [versiData, setVersiData] = useState(0); // naik tiap ada penjualan baru
@@ -129,18 +147,15 @@ function Beranda() {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
       <header className="sk-header pt-safe sticky top-0 z-30 px-4 pb-3 pt-3">
         <div className="flex items-center gap-3">
-          <Moon className="h-8 w-8 shrink-0 fill-gold-200 text-gold-500" strokeWidth={1.6} aria-hidden="true" />
-          <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink-900">
+          <LogoMerek />
+          <h1 className="flex min-w-0 flex-1 items-center gap-2 text-xl font-bold leading-tight tracking-tight">
+            <span className="truncate bg-gradient-to-r from-ink-900 to-gold-600 bg-clip-text text-transparent">
               {APP_NAME}
-              <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-gold-600">
-                {APP_VERSION}
-              </span>
-            </h1>
-            <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-700/70">
-              Katalog bunga &amp; penjualan
-            </p>
-          </div>
+            </span>
+            <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-gold-600">
+              {APP_VERSION}
+            </span>
+          </h1>
           <Button
             variant="ghost"
             size="icon"
@@ -154,15 +169,14 @@ function Beranda() {
             <LogOut className="h-5 w-5" />
           </Button>
         </div>
+        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true" />
       </header>
 
       <main className="flex-1 px-4 pb-32 pt-5">
         <div key={tab} className="rb-pop">
           <Suspense fallback={<Memuat />}>
+            {tab === "jual" && <JualPage onTersimpan={() => setVersiData((v) => v + 1)} />}
             {tab === "katalog" && <KatalogPage />}
-            {tab === "jual" && (
-              <JualPage keKatalog={() => pilihTab("katalog")} onTersimpan={() => setVersiData((v) => v + 1)} />
-            )}
             {tab === "riwayat" && <RiwayatPage versi={versiData} />}
             {tab === "laporan" && <LaporanPage versi={versiData} />}
             {tab === "pengaturan" && <PengaturanPage />}

@@ -14,21 +14,23 @@ export interface Bunga {
   foto_path: string | null;
 }
 
-/** Baris tabel `rb_penjualan_item`. */
+/** Baris tabel `rb_penjualan_item`. `catatan` baru ada sejak v1.11.0. */
 export interface PenjualanItem {
   id: string;
   nama_bunga: string;
   jumlah: number;
   harga: Uang;
   subtotal: Uang;
+  catatan?: string | null;
 }
 
-/** Baris tabel `rb_penjualan` beserta item-nya. */
+/** Baris tabel `rb_penjualan` beserta item-nya. `no_hp` baru ada sejak v1.11.0. */
 export interface Penjualan {
   id: string;
   tanggal: string; // YYYY-MM-DD (WIB)
   created_at: string;
   pembeli: string | null;
+  no_hp?: string | null;
   metode: Metode;
   total: Uang;
   rb_penjualan_item: PenjualanItem[];
@@ -49,7 +51,7 @@ export interface LaporanRow {
   rb_penjualan_item: LaporanItem[];
 }
 
-/** Item yang dikirim ke fungsi database `rb_simpan_penjualan`. */
+/** Item yang dikirim ke fungsi database `rb_simpan_penjualan` (lama, berbasis katalog). */
 export interface ItemKeranjang {
   bunga_id: string;
   jumlah: number;
@@ -66,11 +68,19 @@ export interface InputBunga {
   hapusFoto: boolean;
 }
 
-/** Masukan untuk menyimpan satu penjualan. */
+/** Satu bouquet dalam pesanan (bebas, tidak harus ada di katalog). */
+export interface InputBouquet {
+  nama: string;
+  harga: number;
+  catatan: string | null;
+}
+
+/** Masukan untuk menyimpan satu pesanan: satu pembeli, satu atau lebih bouquet. */
 export interface InputPenjualan {
   pembeli: string;
+  noHp: string;
   metode: Metode;
-  items: ItemKeranjang[];
+  items: InputBouquet[];
 }
 
 /** Penjualan dikelompokkan per tanggal (halaman Riwayat). */

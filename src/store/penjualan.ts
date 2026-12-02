@@ -9,7 +9,7 @@ interface PenjualanState {
   laporan: LaporanRow[] | null;
   muatRiwayat: () => Promise<boolean>;
   muatLaporan: (dari: string, sampai: string) => Promise<boolean>;
-  /** Simpan satu penjualan lewat fungsi database. Melempar error kalau gagal. */
+  /** Simpan satu pesanan (satu pembeli, satu atau lebih bouquet) lewat fungsi database `rb_simpan_pesanan`. Melempar error kalau gagal. */
   simpan: (input: InputPenjualan) => Promise<void>;
   /** Hapus satu penjualan lalu muat ulang riwayat. Melempar error kalau gagal. */
   hapus: (id: string) => Promise<void>;
@@ -55,9 +55,10 @@ export const usePenjualan = create<PenjualanState>((set, get) => ({
     return true;
   },
 
-  async simpan({ pembeli, metode, items }) {
-    const { error } = await supabase.rpc("rb_simpan_penjualan", {
+  async simpan({ pembeli, noHp, metode, items }) {
+    const { error } = await supabase.rpc("rb_simpan_pesanan", {
       p_pembeli: pembeli,
+      p_no_hp: noHp,
       p_metode: metode,
       p_items: items,
     });
