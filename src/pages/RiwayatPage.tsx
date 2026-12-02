@@ -40,7 +40,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
     toast("Penjualan dihapus");
   }
 
-  if (data === null) return <Memuat />;
+  if (data === null) return <Memuat bentuk="riwayat" />;
 
   // kelompokkan per tanggal
   const kelompok = kelompokPerTanggal(data);
