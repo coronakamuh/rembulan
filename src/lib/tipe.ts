@@ -108,3 +108,16 @@ export interface Grafik {
   maks: number;
   hariTop: HariLaporan;
 }
+
+/** Pilihan tema tampilan. `krem` adalah tema bawaan (krem dan emas). */
+export type TemaId = "krem" | "sage" | "mawar";
+
+/** Pengaturan aplikasi (disimpan di perangkat, bukan di Supabase). */
+export interface Pengaturan {
+  namaUsaha: string;
+  alamat: string;
+  ucapan: string;
+  /** Logo nota sebagai data URL (JPEG kecil), atau null jika tidak ada. */
+  logo: string | null;
+  tema: TemaId;
+}
