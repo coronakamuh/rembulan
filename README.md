@@ -1,4 +1,4 @@
-# Rembulan v1.1.0
+# Rembulan v1.2.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan skeuomorphism krem dan emas, dibuat untuk HP.
 
@@ -9,6 +9,7 @@ Aplikasi katalog bunga dan pencatatan penjualan. Tampilan skeuomorphism krem dan
 - Katalog bunga: upload foto, nama, harga, keterangan
 - Catat penjualan: pilih bunga, jumlah, nama pembeli, metode bayar (tunai/transfer)
 - Riwayat penjualan per tanggal
+- Nota struk 7 cm dari Riwayat (Lihat nota), bisa dibagikan atau disimpan ke Foto sebagai PNG
 - Laporan harian, 7 hari, dan bulanan
 
 ## Menjalankan di komputer

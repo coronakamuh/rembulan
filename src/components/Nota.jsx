@@ -1,0 +1,104 @@
+import { forwardRef } from "react";
+import { tanggalPendek } from "@/lib/utils";
+
+const LEBAR_CM = 7;
+
+function angka(n) {
+  return Math.round(Number(n) || 0).toLocaleString("id-ID");
+}
+
+/* Huruf pertama tiap kata jadi kapital; huruf kapital yang sudah ada dibiarkan. */
+function kapital(teks) {
+  return String(teks || "").replace(/(^|[\s(\-/])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+}
+
+function jamWib(iso) {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+function Garis({ char }) {
+  return (
+    <div className="overflow-hidden whitespace-nowrap" aria-hidden="true">
+      {char.repeat(80)}
+    </div>
+  );
+}
+
+function Baris({ kiri, kanan, tebal }) {
+  return (
+    <div className={"flex justify-between gap-2" + (tebal ? " font-bold" : "")}>
+      <span>{kiri}</span>
+      <span className="whitespace-nowrap">{kanan}</span>
+    </div>
+  );
+}
+
+/* Nota gaya struk kasir, lebar 7 cm. Data: satu baris rb_penjualan beserta rb_penjualan_item. */
+const Nota = forwardRef(function Nota({ penjualan }, ref) {
+  const items = penjualan.rb_penjualan_item || [];
+  const total = Number(penjualan.total) || items.reduce((s, i) => s + Number(i.subtotal || 0), 0);
+  const tunai = penjualan.metode !== "transfer";
+
+  return (
+    <div
+      ref={ref}
+      className="bg-white p-3 text-black"
+      style={{
+        width: `${LEBAR_CM}cm`,
+        fontFamily: '"Courier New", Courier, ui-monospace, monospace',
+        fontSize: "11px",
+        lineHeight: 1.35,
+      }}
+    >
+      <div className="pb-1 text-center">
+        <div style={{ fontSize: "17px", fontWeight: 700, letterSpacing: "0.12em" }}>REMBULAN</div>
+        <div>Katalog &amp; Penjualan Bunga</div>
+      </div>
+
+      <Garis char="=" />
+      <div className="py-0.5">
+        <div className="flex">
+          <span className="w-16 shrink-0">Tanggal</span>
+          <span>: {tanggalPendek(penjualan.tanggal)}</span>
+        </div>
+        <div className="flex">
+          <span className="w-16 shrink-0">Jam</span>
+          <span>: {jamWib(penjualan.created_at)}</span>
+        </div>
+        <div className="flex">
+          <span className="w-16 shrink-0">Cust</span>
+          <span className="break-words">: {penjualan.pembeli ? kapital(penjualan.pembeli) : "-"}</span>
+        </div>
+      </div>
+      <Garis char="=" />
+
+      <div className="space-y-1 py-1">
+        {items.map((i, idx) => (
+          <div key={i.id ?? idx}>
+            <div className="break-words">{kapital(i.nama_bunga)}</div>
+            <Baris kiri={`  ${i.jumlah} x @ ${angka(i.harga)}`} kanan={angka(i.subtotal)} />
+          </div>
+        ))}
+      </div>
+
+      <Garis char="-" />
+      <div className="py-0.5">
+        <Baris kiri="Total :" kanan={angka(total)} tebal />
+        <Baris kiri="Pembayaran :" kanan={tunai ? "Tunai" : "Transfer"} />
+        <Baris kiri="Status :" kanan="LUNAS" tebal />
+      </div>
+      <Garis char="=" />
+
+      <div className="whitespace-pre-line pt-2 text-center">{"Terima kasih\nSelamat menikmati bunganya"}</div>
+    </div>
+  );
+});
+
+export default Nota;

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { rupiah, tanggalPendek } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Memuat, Kosong, Konfirmasi, JudulHalaman } from "@/components/common";
+import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
 export default function Riwayat({ versi }) {
@@ -11,6 +12,7 @@ export default function Riwayat({ versi }) {
   const [data, setData] = useState(null);
   const [terbuka, setTerbuka] = useState(null);
   const [hapus, setHapus] = useState(null);
+  const [nota, setNota] = useState(null);
   const [menghapus, setMenghapus] = useState(false);
 
   const muat = useCallback(async () => {
@@ -119,14 +121,14 @@ export default function Riwayat({ versi }) {
                               </li>
                             ))}
                           </ul>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="mt-3 w-full text-[#a44a37]"
-                            onClick={() => setHapus(p)}
-                          >
-                            <Trash2 className="h-4 w-4" /> Hapus penjualan ini
-                          </Button>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <Button variant="cream" size="sm" onClick={() => setNota(p)}>
+                              <ReceiptText className="h-4 w-4" /> Lihat nota
+                            </Button>
+                            <Button variant="ghost" size="sm" className="text-[#a44a37]" onClick={() => setHapus(p)}>
+                              <Trash2 className="h-4 w-4" /> Hapus
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </li>
@@ -137,6 +139,8 @@ export default function Riwayat({ versi }) {
           ))}
         </div>
       )}
+
+      <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
 
       <Konfirmasi
         buka={!!hapus}
