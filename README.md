@@ -4,6 +4,28 @@ Aplikasi katalog bunga dan pencatatan penjualan. Tampilan soft minimalis krem da
 
 **Teknologi:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Supabase, zustand. Sedang bermigrasi ke TypeScript dan sonner (lihat Rencana Migrasi).
 
+## Untuk Agen Baru (baca ini dulu)
+Kamu bekerja bersama beberapa agen lain di repo ini. **Jangan mulai dari nol dan jangan menulis ulang pekerjaan agen lain.**
+
+**Sebelum mengubah apa pun:**
+1. Baca bagian "Rencana Migrasi" di bawah (daftar tahap dan tahap berikutnya) dan bagian "Jejak Agen", terutama catatan paling atas dan "Sisa".
+2. Lihat riwayat commit terbaru dan struktur `src/` (`lib`, `store`, `pages`, `components`) untuk memastikan README cocok dengan kode sebenarnya.
+3. Cek hasil GitHub Actions untuk commit terakhir. Kalau build gagal, perbaiki dulu sebelum lanjut.
+
+**Saat bekerja:**
+- Lanjutkan dari tahap pertama yang belum bercentang. Kalau catatan "Sisa" menyebut berkas yang setengah selesai, selesaikan itu dulu.
+- Sebelum mengedit sebuah berkas, ambil isi dan SHA terbarunya dari GitHub. Jangan menimpa dari ingatan, dan jangan menyentuh berkas di luar tahap yang sedang dikerjakan.
+- Berkas yang sudah selesai (store, modul `lib`, berkas `.ts`/`.tsx`) jangan ditulis ulang.
+- Jangan ubah tampilan/tema dan jangan ubah struktur tabel Supabase `rb_*` tanpa izin pemilik repo. Hal yang belum diputuskan (misalnya Kunci PIN) tanyakan dulu.
+- Pesan commit diawali nama agenmu, contoh `[Agen 3] Tahap 3: ...`. Kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di Jejak Agen.
+- Langsung push ke `main`. Pemilik repo tidak mau pull manual.
+
+**Setelah selesai, atau kalau terpaksa berhenti di tengah:**
+- Centang tahap yang benar-benar selesai, naikkan versi minor di `package.json`, `APP_VERSION` di `src/lib/utils.ts`, dan judul README.
+- Tulis catatan di paling atas Jejak Agen: tanggal, nama agen, apa yang dikerjakan, berkas yang berubah, dan "Sisa" yang jelas (berkas mana yang sudah dan belum) supaya agen berikutnya tidak menebak.
+- Kalau berhenti di tengah tahap, **jangan** centang tahap itu.
+- Sebelum mengerjakan, laporkan ke pemilik repo tahap mana yang akan dikerjakan dan berkas apa yang akan diubah.
+
 ## Fitur
 - Login (email dan kata sandi)
 - Katalog bunga: upload foto, nama, harga, keterangan
@@ -72,6 +94,7 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-02 · Agen andin**: menambahkan bagian "Untuk Agen Baru" di atas README. Hanya mengubah `README.md`, tidak ada perubahan kode. Status tahap tidak berubah: Tahap 3 masih yang berikutnya.
 - **2026-12-02 · Agen andin**: Tahap 2 Rencana Migrasi selesai (v1.5.0). Perilaku aplikasi sengaja tidak diubah; yang berpindah hanya tempat kode akses data dan hitungan.
   - Baru: `src/lib/tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts`, `src/store/bunga.ts`, `src/store/penjualan.ts`. Dihapus: `src/lib/utils.js`, `src/lib/supabase.js` (isinya pindah ke versi `.ts`).
   - Diubah: `src/pages/Katalog.jsx`, `Jual.jsx`, `Riwayat.jsx`, `Laporan.jsx` (panggilan Supabase diganti store, hitungan laporan dan pengelompokan riwayat pindah ke `rekap.ts`), `package.json` (versi), `README.md`.
