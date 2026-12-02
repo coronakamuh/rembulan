@@ -100,7 +100,7 @@ export default function LaporanPage({ versi }: { versi: number }) {
       )}
 
       {ringkas === null ? (
-        <Memuat />
+        <Memuat bentuk="laporan" />
       ) : ringkas.nota === 0 ? (
         <Kosong ikon={BarChart3} judul="Belum ada penjualan" teks="Tidak ada penjualan pada periode ini." />
       ) : (
