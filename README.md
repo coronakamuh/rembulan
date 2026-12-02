@@ -1,40 +1,46 @@
-# Rembulan v1.5.0
+# Rembulan v1.10.0
 
-Aplikasi katalog bunga dan catat penjualan. React, Vite, Tailwind, shadcn/ui, Supabase, zustand. Tema soft minimalis krem-emas, mobile-first.
+Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
 ## ATURAN AGEN (wajib, baca ini saja dulu)
 1. Jangan mulai dari nol dan jangan menulis ulang pekerjaan agen lain. `docs/JEJAK.md` (arsip riwayat) dibaca hanya kalau perlu detail.
-2. Kerjakan tahap pertama yang belum `[x]` di Status Migrasi. Kalau ada "Sisa" di Catatan Terakhir, selesaikan itu dulu.
-3. Sebelum mengedit berkas, ambil isi dan SHA terbarunya dari GitHub. Jangan menimpa dari ingatan, jangan menyentuh berkas di luar tahap yang dikerjakan.
+2. Rencana Migrasi (Tahap 1 sampai 6) sudah **selesai**. Kerjakan hanya yang diminta pemilik repo atau yang tertulis di "Sisa" pada Catatan Terakhir.
+3. Sebelum mengedit berkas, ambil isi dan SHA **terbarunya** dari GitHub, lalu edit dengan SHA itu. Jangan menimpa dari salinan lama atau ingatan, dan jangan memakai `push_files` untuk berkas yang sudah ada tanpa membacanya dulu (ini pernah menimpa README agen lain). Jangan menyentuh berkas di luar yang dikerjakan.
 4. Jangan ubah tampilan/tema atau tabel Supabase `rb_*` tanpa izin pemilik repo. Hal yang belum diputuskan (Kunci PIN) tanyakan dulu.
-5. Ubah `.js/.jsx` jadi `.ts/.tsx`: hapus berkas lama di commit yang sama (Vite memilih `.js` sebelum `.ts`).
-6. Commit langsung ke `main` (pemilik tidak pull manual). Pesan commit diawali nama agen, contoh `[Agen 3] Tahap 3: ...`. Nama baru = "Agen N" berikutnya.
-7. Cek GitHub Actions commit terakhir. Kalau build gagal, perbaiki dulu.
-8. Selesai atau terpaksa berhenti: perbarui Status Migrasi dan Catatan Terakhir. Tahap hanya dicentang kalau benar-benar selesai; kalau berhenti di tengah tulis "Sisa" (berkas mana yang sudah/belum). Versi dinaikkan hanya saat tahap selesai: `package.json`, `APP_VERSION` di `src/lib/utils.ts`, judul README.
-9. Jaga README tetap pendek: catatan maksimal 5 baris per agen. Catatan lama dipindah ke `docs/JEJAK.md`.
+5. Commit langsung ke `main` (pemilik tidak pull manual). Pesan commit diawali nama agen, contoh `[Agen 5] Katalog: tambah pencarian`. Nama baru = "Agen N" berikutnya di `docs/JEJAK.md`.
+6. Cek GitHub Actions commit terakhir. Kalau build gagal, perbaiki dulu.
+7. Selesai atau terpaksa berhenti: perbarui Catatan Terakhir (maksimal 5 baris per agen) dan Riwayat Versi kalau versi naik (`package.json`, `APP_VERSION` di `src/lib/utils.ts`, judul README). Kalau berhenti di tengah, tulis "Sisa" (berkas mana yang sudah/belum). Catatan lama dipindah ke `docs/JEJAK.md`.
+
+## Fitur
+- Login (email dan kata sandi)
+- Katalog bunga: foto, nama, harga, keterangan
+- Catat penjualan (tunai/transfer); setelah Simpan muncul kartu "Baru tersimpan" dengan tombol Lihat nota
+- Riwayat penjualan per tanggal; Laporan harian, 7 hari, bulanan
+- Nota struk 7 cm (kepala nota, logo, ucapan, nomor nota), bisa dibagikan atau disimpan PNG
+- Pengaturan (ikon roda gigi): kepala nota, logo, ucapan, tema, Cadangkan (JSON), Pulihkan dari cadangan, Ekspor Excel
+- Skeleton memuat yang mengikuti bentuk tiap halaman
 
 ## Struktur `src/`
-- `lib/`: `tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts` (re-export format/foto), `ekspor.js`
-- `store/` (zustand, semua akses Supabase): `bunga.ts`, `penjualan.ts`
-- `pages/`: Katalog, Jual, Riwayat, Laporan, Login (`.jsx`)
-- `components/`: `common`, `toast`, `Nota`, `NotaDialog`, `ui/*` (`.jsx`)
+- `lib/`: `tipe`, `format` (rupiah, angka, tanggal WIB), `foto`, `rekap` (hitung laporan/riwayat), `supabase`, `ekspor` (nota PNG), `nota`, `tema`, `cadangan` (Cadangkan/Pulihkan/Excel), `xlsx`, `utils` (`cn`, versi, re-export format/foto)
+- `store/` (zustand): `bunga`, `penjualan`, `pengaturan` (disimpan di `localStorage` perangkat). Semua akses Supabase lewat store, kecuali `lib/cadangan.ts` dan login (`App.tsx`, `LoginPage.tsx`).
+- `pages/`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`, `PengaturanPage` (`.tsx`, dimuat lazy oleh `App.tsx`)
+- `components/`: `common` (termasuk `Memuat` dengan prop `bentuk`), `toast` (pembungkus `sonner`), `Nota`, `NotaDialog`, `ui/*`
 - DB Supabase: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`; bucket foto `rembulan-foto`.
 - Acuan skema: repo `coronakamuh/eatsago`.
 
-## Status Migrasi (skema ala Eatsago = struktur kode, bukan tampilan)
-- [x] 1 Kerangka (v1.4.0)
-- [x] 2 Tipe dan store zustand (v1.5.0)
-- [ ] 3 TypeScript (v1.6.0): komponen, halaman, `App`, `main` jadi `.tsx`; halaman diganti nama `*Page` (mis. `KatalogPage.tsx`); `vite.config.ts`; `ekspor.ts`; beri tipe pada props/state; login boleh dipindah ke `store/auth.ts`. Cicil per beberapa berkas.
-- [ ] 4 Pengaturan (v1.7.0): `store/pengaturan.ts`, `tema.ts`, `nota.ts`, halaman Pengaturan: kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema
-- [ ] 5 Cadangkan JSON dan Ekspor Excel (v1.8.0): `cadangan.ts`, `xlsx.ts`, acuan `eatsago/src/lib`
-- [ ] 6 Penutup (v1.9.0): `sonner` menggantikan `components/toast`, uji build penuh dan uji di HP
-
-**Progres Tahap 3** (diisi agen):
-- Selesai: belum ada
-- Belum: semua
+## Riwayat Versi
+- v1.10.0: skeleton per halaman, Lihat nota setelah Simpan, Pulihkan dari cadangan JSON (hanya menambah)
+- v1.9.0: toast memakai `sonner`
+- v1.8.0: Cadangkan (JSON) dan Ekspor Excel di Pengaturan (v1.7.0 tidak dirilis, ikut v1.8.0)
+- v1.7.0: halaman Pengaturan, nomor nota
+- v1.6.0: seluruh `src/` jadi TypeScript, halaman `*Page`
+- v1.5.0: tipe data, `lib/*`, store zustand
+- v1.4.0: kerangka TypeScript, zustand, sonner
+- v1.3.0: tema soft minimalis, grafik laporan, lazy load
+- v1.2.0: nota struk 7 cm; v1.1.0: tema skeuomorphism; v1.0.0: versi pertama
 
 ## Catatan Terakhir
-- Build belum pernah diuji (tidak ada npm di agen sebelumnya). Titik rawan: `utils.ts` memakai `type ClassValue` dari `clsx`.
-- `App.jsx` dan `Login.jsx` masih memanggil Supabase langsung.
-- Belum ada di aplikasi: mode gelap, logo/nomor/ucapan di nota. Status PR #1 `ui-modern-flat` tidak jelas (agennya belum menulis nama).
-- 2026-12-02 Agen andin: Tahap 1 dan 2 selesai; README dipadatkan, riwayat lengkap dipindah ke `docs/JEJAK.md`.
+- Rencana Migrasi skema ala Eatsago **selesai** (Tahap 1 sampai 6, ditutup 2026-12-03). Pemilik repo melaporkan build Actions tanpa error dan uji di HP sudah dilakukan.
+- Titik rawan Pulihkan: kalau tabel punya kolom generated atau RLS melarang `INSERT` langsung, pemulihan gagal dengan pesan Supabase (tanpa data setengah masuk). Foto bunga tidak ikut cadangan.
+- Sisa/ide (butuh izin pemilik repo karena menyentuh tampilan atau perilaku): pencarian di daftar bunga, mode gelap, tombol keluar dan versi ke menu profil, `store/auth.ts` (opsional). Belum diputuskan: Kunci PIN.
+- 2026-12-03 Agen andin: README sempat tertimpa versi lama oleh agen ini (status tahap salah). Sudah dipulihkan sesuai kondisi sebenarnya dan dipadatkan; tidak ada kode yang berubah.
