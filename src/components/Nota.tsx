@@ -1,5 +1,7 @@
 import { forwardRef } from "react";
 import { tanggalPendek } from "@/lib/utils";
+import { kepalaNota, nomorNota } from "@/lib/nota";
+import { usePengaturan } from "@/store/pengaturan";
 import type { Penjualan } from "@/lib/tipe";
 
 const LEBAR_CM = 7;
@@ -47,8 +49,11 @@ function Baris({ kiri, kanan, tebal }: BarisProps) {
   );
 }
 
-/* Nota gaya struk kasir, lebar 7 cm. Data: satu baris rb_penjualan beserta rb_penjualan_item. */
+/* Nota gaya struk kasir, lebar 7 cm. Data: satu baris rb_penjualan beserta rb_penjualan_item.
+   Kepala (logo, nama usaha, alamat) dan ucapan diambil dari halaman Pengaturan. */
 const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota({ penjualan }, ref) {
+  const pengaturan = usePengaturan((s) => s.pengaturan);
+  const kepala = kepalaNota(pengaturan);
   const items = penjualan.rb_penjualan_item || [];
   const total = Number(penjualan.total) || items.reduce((s, i) => s + Number(i.subtotal || 0), 0);
   const tunai = penjualan.metode !== "transfer";
@@ -65,12 +70,23 @@ const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota(
       }}
     >
       <div className="pb-1 text-center">
-        <div style={{ fontSize: "17px", fontWeight: 700, letterSpacing: "0.12em" }}>REMBULAN</div>
-        <div>Katalog &amp; Penjualan Bunga</div>
+        {kepala.logo && (
+          <img
+            src={kepala.logo}
+            alt=""
+            style={{ display: "block", margin: "0 auto 4px", maxHeight: "48px", maxWidth: "100%", objectFit: "contain" }}
+          />
+        )}
+        <div style={{ fontSize: "17px", fontWeight: 700, letterSpacing: "0.12em" }}>{kepala.nama}</div>
+        {kepala.alamat && <div className="whitespace-pre-line">{kepala.alamat}</div>}
       </div>
 
       <Garis char="=" />
       <div className="py-0.5">
+        <div className="flex">
+          <span className="w-16 shrink-0">No</span>
+          <span className="break-all">: {nomorNota(penjualan)}</span>
+        </div>
         <div className="flex">
           <span className="w-16 shrink-0">Tanggal</span>
           <span>: {tanggalPendek(penjualan.tanggal)}</span>
@@ -103,7 +119,7 @@ const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota(
       </div>
       <Garis char="=" />
 
-      <div className="whitespace-pre-line pt-2 text-center">{"Terima kasih\nSelamat menikmati bunganya"}</div>
+      {kepala.ucapan && <div className="whitespace-pre-line pt-2 text-center">{kepala.ucapan}</div>}
     </div>
   );
 });
