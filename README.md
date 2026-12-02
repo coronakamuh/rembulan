@@ -1,8 +1,8 @@
-# Rembulan v1.4.0
+# Rembulan v1.5.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan soft minimalis krem dan emas (mengacu pada Dhouse Digital), dibuat untuk HP.
 
-**Teknologi:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Supabase. Sedang bermigrasi ke TypeScript, zustand, dan sonner (lihat Rencana Migrasi).
+**Teknologi:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Supabase, zustand. Sedang bermigrasi ke TypeScript dan sonner (lihat Rencana Migrasi).
 
 ## Fitur
 - Login (email dan kata sandi)
@@ -18,42 +18,48 @@ npm install
 npm run dev
 ```
 
+## Struktur kode (sejak v1.5.0)
+- `src/lib/tipe.ts`: tipe data (Bunga, Penjualan, dst).
+- `src/lib/format.ts`: rupiah, angka, tanggal WIB. `src/lib/foto.ts`: perkecil foto. `src/lib/rekap.ts`: hitung laporan dan kelompok riwayat. `src/lib/supabase.ts`: klien Supabase. `src/lib/utils.ts`: `cn`, versi, dan re-export format/foto supaya impor lama `@/lib/utils` tetap jalan.
+- `src/store/bunga.ts` dan `src/store/penjualan.ts` (zustand): semua akses Supabase untuk bunga dan penjualan ada di sini; halaman hanya memanggil store.
+
 ## Database
 Tabel di Supabase memakai awalan `rb_`: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`.
 Foto disimpan di bucket `rembulan-foto`.
 
 ## Rencana Migrasi: skema Rembulan seperti Eatsago
-**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Tahap berikutnya yang harus dikerjakan: Tahap 2.**
+**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Tahap berikutnya yang harus dikerjakan: Tahap 3.**
 
 **Tujuan:** struktur dan cara kerja kode Rembulan disamakan dengan repo `eatsago` (acuan: https://github.com/coronakamuh/eatsago). "Skema" di sini artinya struktur kode (TypeScript, store, modul `lib` terpisah, halaman, pengaturan, cadangan/ekspor), **bukan tampilan**. Tema soft minimalis v1.3.0 dan tabel Supabase `rb_*` tetap seperti sekarang.
 
 **Aturan migrasi (wajib untuk semua agen):**
 1. Kerjakan tahap berurutan. Jangan lompat tahap, jangan mulai ulang dari awal.
 2. **Kalau agen sebelumnya berhenti di tengah jalan, agen berikutnya WAJIB meneruskan** dari tahap pertama yang belum bercentang, setelah membaca catatan "Sisa" di Jejak Agen paling atas.
-3. Setiap tahap diakhiri dengan aplikasi yang masih bisa dibuild. Naikkan versi minor di `package.json`, `src/lib/utils.js` (`APP_VERSION`), dan judul README tiap tahap selesai.
+3. Setiap tahap diakhiri dengan aplikasi yang masih bisa dibuild. Naikkan versi minor di `package.json`, `src/lib/utils.ts` (`APP_VERSION`), dan judul README tiap tahap selesai.
 4. Jangan ubah struktur tabel Supabase tanpa izin pemilik repo.
 5. Setelah menyelesaikan satu langkah, centang di daftar bawah dan tulis jejak di bagian Jejak Agen (apa yang selesai, apa yang tersisa).
 6. Semua pekerjaan langsung di-push ke `main`; pemilik repo tidak pull manual.
+7. Hati-hati saat mengubah `.js`/`.jsx` jadi `.ts`/`.tsx`: hapus berkas lama di commit yang sama atau tepat setelahnya, karena Vite memilih `.js` sebelum `.ts` kalau dua-duanya ada.
 
 **Perbedaan sekarang (Rembulan) dan target (Eatsago):**
 | Hal | Rembulan sekarang | Target (seperti Eatsago) |
 |---|---|---|
-| Bahasa | JavaScript (`.jsx`, `.js`) | TypeScript (`.tsx`, `.ts`), `tsconfig.json`, `vite.config.ts` |
-| Data | diambil langsung di halaman | `src/store/` (zustand): `bunga.ts`, `penjualan.ts`, `pengaturan.ts` |
-| Fungsi bantu | satu berkas `lib/utils.js` | modul terpisah di `src/lib/`: `tipe.ts`, `format.ts`, `rekap.ts`, `nota.ts`, `tema.ts`, `ekspor.ts`, `cadangan.ts`, `supabase.ts`, `utils.ts` |
+| Bahasa | halaman dan komponen masih `.jsx`; `lib` dan `store` sudah `.ts` | semua TypeScript (`.tsx`, `.ts`), `vite.config.ts` |
+| Data | sudah lewat `src/store/` (zustand) untuk bunga dan penjualan; login di `App.jsx`/`Login.jsx` masih langsung ke Supabase | juga `store/pengaturan.ts` |
+| Fungsi bantu | sudah dipecah (`format`, `foto`, `rekap`, `supabase`, `utils`) | tambah `nota.ts`, `tema.ts`, `cadangan.ts`, `xlsx.ts`, `ekspor.ts` |
 | Halaman | `Jual.jsx`, `Katalog.jsx`, `Riwayat.jsx`, `Laporan.jsx`, `Login.jsx` | `JualPage.tsx`, `KatalogPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `LoginPage.tsx`, ditambah `PengaturanPage.tsx` |
 | Pengaturan | belum ada | halaman Pengaturan: kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema |
-| Notifikasi | belum seragam | `sonner` |
+| Notifikasi | `components/toast` buatan sendiri | `sonner` |
 | Ekspor | nota PNG | nota PNG + Cadangkan (JSON) + Ekspor Excel |
 | README | satu versi | log versi per rilis |
 
 **Tahapan:**
 - [x] **Tahap 1 · Kerangka (v1.4.0):** dependensi `typescript`, `@types/react`, `@types/react-dom`, `zustand`, `sonner` sudah ditambah; `tsconfig.json` dengan `allowJs` sudah ada (`.js` dan `.ts` bisa berdampingan); `tes.txt`, `rembulan-v1.0.0.zip`, dan `jsconfig.json` sudah dihapus. Selesai 2026-12-02 (Agen andin).
-- [ ] **Tahap 2 · Tipe dan lapisan data (v1.5.0):** tulis `tipe.ts`; pecah `utils.js` jadi modul `format.ts`, `rekap.ts`, `nota.ts`, dst; buat `src/store/` dengan zustand dan pindahkan akses Supabase dari halaman ke store. Modul baru langsung ditulis TypeScript.
-- [ ] **Tahap 3 · Konversi TypeScript (v1.6.0):** ubah komponen, halaman, `App`, `main` ke `.tsx`, ganti nama halaman jadi `*Page`, ubah `vite.config.js` jadi `.ts`. Cicil beberapa berkas per commit, catat berkas yang sudah dan belum di Jejak Agen.
-- [ ] **Tahap 4 · Halaman Pengaturan (v1.7.0):** kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema. Sekaligus menutup item "logo, nomor nota, ucapan" yang belum ada di Nota.
+- [x] **Tahap 2 · Tipe dan lapisan data (v1.5.0):** `tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts` dan store `bunga.ts`, `penjualan.ts` sudah ada; `utils.js` dan `supabase.js` dihapus; halaman Katalog, Jual, Riwayat, Laporan sudah memakai store. Selesai 2026-12-02 (Agen andin). Yang sengaja ditunda: `nota.ts` (Tahap 4, bersama kepala nota), `tema.ts` dan `store/pengaturan.ts` (Tahap 4), `ekspor.ts` (Tahap 3, ikut konversi `ekspor.js`), `cadangan.ts` (Tahap 5).
+- [ ] **Tahap 3 · Konversi TypeScript (v1.6.0):** ubah komponen, halaman, `App`, `main` ke `.tsx`, ganti nama halaman jadi `*Page`, ubah `vite.config.js` jadi `.ts`, `ekspor.js` jadi `ekspor.ts`. Beri tipe pada props dan state yang sekarang masih longgar (contoh: `form` di Katalog, `keranjang` di Jual). Login/auth boleh dipindah ke `store/auth.ts`. Cicil beberapa berkas per commit, catat berkas yang sudah dan belum di Jejak Agen.
+- [ ] **Tahap 4 · Halaman Pengaturan (v1.7.0):** `store/pengaturan.ts`, `tema.ts`, `nota.ts`; kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema. Sekaligus menutup item "logo, nomor nota, ucapan" yang belum ada di Nota.
 - [ ] **Tahap 5 · Cadangkan dan Ekspor Excel (v1.8.0):** `cadangan.ts`, `xlsx.ts`, tombol di Pengaturan, mengacu ke `eatsago/src/lib`.
-- [ ] **Tahap 6 · Penutup (v1.9.0):** notifikasi `sonner` di semua aksi, rapikan README jadi log versi seperti Eatsago, uji build penuh dan uji di HP.
+- [ ] **Tahap 6 · Penutup (v1.9.0):** ganti `components/toast` dengan `sonner` di semua aksi, rapikan README jadi log versi seperti Eatsago, uji build penuh dan uji di HP.
 
 **Belum diputuskan (tanya pemilik repo sebelum mengerjakan):** Eatsago punya Kunci PIN. Rembulan sudah punya login Supabase, jadi PIN tidak dipasang kecuali pemilik repo memintanya.
 
@@ -66,11 +72,16 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-02 · Agen andin**: Tahap 2 Rencana Migrasi selesai (v1.5.0). Perilaku aplikasi sengaja tidak diubah; yang berpindah hanya tempat kode akses data dan hitungan.
+  - Baru: `src/lib/tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts`, `src/store/bunga.ts`, `src/store/penjualan.ts`. Dihapus: `src/lib/utils.js`, `src/lib/supabase.js` (isinya pindah ke versi `.ts`).
+  - Diubah: `src/pages/Katalog.jsx`, `Jual.jsx`, `Riwayat.jsx`, `Laporan.jsx` (panggilan Supabase diganti store, hitungan laporan dan pengelompokan riwayat pindah ke `rekap.ts`), `package.json` (versi), `README.md`.
+  - Catatan perilaku: katalog dan riwayat kini disimpan di store, jadi saat pindah tab data lama langsung tampil lalu diperbarui dari server. Laporan mengabaikan jawaban lama kalau periode diganti cepat.
+  - Tidak diubah (masih memakai Supabase langsung): `src/App.jsx` dan `src/pages/Login.jsx` (login/auth). Komponen `Nota.jsx`, `NotaDialog.jsx`, `common.jsx` tidak disentuh.
+  - Belum diuji build (tidak ada akses npm dari sini) dan belum dicoba di HP. Agen berikutnya: cek hasil GitHub Actions untuk commit Tahap 1 dan 2 sebelum mulai; kalau gagal, perbaiki dulu. Titik rawan: impor `@/lib/utils` sekarang mengarah ke `utils.ts`, dan `clsx` dipakai dengan `type ClassValue`.
+  - Sisa: Tahap 3 sampai 6. Agen berikutnya langsung ambil Tahap 3.
 - **2026-12-02 · Agen andin**: Tahap 1 Rencana Migrasi selesai (v1.4.0).
   - Diubah: `package.json` (versi, dependensi baru), `src/lib/utils.js` (hanya `APP_VERSION`), `README.md`. Baru: `tsconfig.json`. Dihapus: `tes.txt`, `rembulan-v1.0.0.zip` (masih ada di riwayat git), `jsconfig.json`.
   - Belum ada kode yang memakai `zustand` dan `sonner`; hanya dependensinya yang ditambah.
-  - Belum diuji build (tidak ada akses npm dari sini). Agen berikutnya: cek hasil GitHub Actions untuk commit Tahap 1 sebelum mulai; kalau gagal, perbaiki dulu.
-  - Sisa: Tahap 2 sampai 6. Agen berikutnya langsung ambil Tahap 2.
 - **2026-12-02 · Agen andin**: menulis Rencana Migrasi skema ala Eatsago (bagian di atas). Hanya mengubah `README.md`.
 - **2026-12-02 · Agen Gungsuju**: tema diganti ke soft minimalis seperti aplikasi Dhouse Digital (v1.3.0).
   - Tampilan: latar krem berserat halus, kartu gading dengan garis putus-putus di dalam, bayangan lembut, huruf Inter (serif Playfair dibuang), menu bawah dengan tab aktif timbul, lembar dari bawah dengan pegangan, tombol dan isian lebih bulat.
