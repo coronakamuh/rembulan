@@ -23,7 +23,7 @@ const DialogContent = React.forwardRef(({ className, children, hideClose, ...pro
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "sk-card rb-pop fixed bottom-0 left-1/2 z-50 max-h-[92dvh] w-full max-w-md -translate-x-1/2 overflow-y-auto rounded-b-none p-5 pb-safe focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-b-[20px]",
+        "sk-card sk-nostitch rb-pop fixed bottom-0 left-1/2 z-50 max-h-[92dvh] w-full max-w-md -translate-x-1/2 overflow-y-auto rounded-b-none p-5 pb-safe focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-b-[20px]",
         className
       )}
       {...props}

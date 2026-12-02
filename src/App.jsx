@@ -92,13 +92,13 @@ function Beranda() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
       <header className="pt-safe sticky top-0 z-30 px-4 pb-2 pt-3 backdrop-blur-sm">
-        <div className="sk-card flex items-center gap-3 px-3 py-2">
-          <div className="sk-plate flex h-10 w-10 items-center justify-center rounded-full text-ink-800">
+        <div className="sk-leather flex items-center gap-3 px-4 py-2.5">
+          <div className="sk-plate sk-medal flex h-10 w-10 items-center justify-center rounded-full text-ink-800">
             <Moon className="h-5 w-5" strokeWidth={1.8} />
           </div>
           <div className="flex-1 leading-tight">
-            <h1 className="font-display text-xl font-extrabold text-ink-900">{APP_NAME}</h1>
-            <p className="text-[11px] font-bold text-ink-700">{APP_VERSION}</p>
+            <h1 className="sk-deboss font-display text-xl font-extrabold">{APP_NAME}</h1>
+            <p className="sk-deboss text-[11px] font-extrabold">{APP_VERSION}</p>
           </div>
           <Button variant="cream" size="icon" onClick={() => supabase.auth.signOut()} aria-label="Keluar">
             <LogOut className="h-4 w-4" />
@@ -129,7 +129,7 @@ function Beranda() {
                   onClick={() => setTab(t.id)}
                   aria-current={aktif ? "page" : undefined}
                   className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-extrabold transition-colors ${
-                    aktif ? "sk-gold" : "text-ink-700"
+                    aktif ? "sk-gold" : "sk-nav-item"
                   }`}
                 >
                   <Ikon className="h-5 w-5" strokeWidth={aktif ? 2.2 : 1.8} />

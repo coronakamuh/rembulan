@@ -70,8 +70,8 @@ export default function Riwayat({ versi }) {
           {kelompok.map((g) => (
             <section key={g.tanggal}>
               <div className="mb-2 flex items-baseline justify-between px-1">
-                <h3 className="text-sm font-extrabold text-ink-800">{tanggalPendek(g.tanggal)}</h3>
-                <span className="text-sm font-extrabold text-gold-600">{rupiah(g.total)}</span>
+                <h3 className="sk-deboss text-sm font-extrabold">{tanggalPendek(g.tanggal)}</h3>
+                <span className="sk-deboss text-sm font-extrabold">{rupiah(g.total)}</span>
               </div>
               <ul className="space-y-2.5">
                 {g.daftar.map((p) => {
@@ -89,7 +89,7 @@ export default function Riwayat({ versi }) {
                         onClick={() => setTerbuka(buka ? null : p.id)}
                         aria-expanded={buka}
                       >
-                        <div className="sk-plate flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-800">
+                        <div className="sk-plate sk-medal flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-800">
                           {p.metode === "transfer" ? <Landmark className="h-5 w-5" /> : <Banknote className="h-5 w-5" />}
                         </div>
                         <div className="min-w-0 flex-1">

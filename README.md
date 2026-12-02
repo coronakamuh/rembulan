@@ -1,4 +1,4 @@
-# Rembulan v1.0.0
+# Rembulan v1.1.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan skeuomorphism krem dan emas, dibuat untuk HP.
 

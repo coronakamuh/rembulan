@@ -90,7 +90,7 @@ export default function Jual({ keKatalog, onTersimpan }) {
   return (
     <div className={jumlahItem > 0 ? "pb-72" : ""}>
       <JudulHalaman judul="Catat Penjualan" />
-      <p className="mb-3 text-sm font-bold text-ink-700">Pilih bunga yang terjual:</p>
+      <p className="sk-deboss mb-3 text-sm font-extrabold">Pilih bunga yang terjual:</p>
 
       <ul className="space-y-3">
         {bunga.map((b) => {

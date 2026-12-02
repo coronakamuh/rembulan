@@ -123,7 +123,7 @@ export default function Laporan({ versi }) {
       )}
 
       {periode !== "bulan" && (
-        <p className="mb-3 px-1 text-xs font-bold text-ink-700">
+        <p className="sk-deboss mb-3 px-1 text-xs font-extrabold">
           {rentang.dari === rentang.sampai
             ? tanggalPendek(rentang.dari)
             : `${tanggalPendek(rentang.dari)} sampai ${tanggalPendek(rentang.sampai)}`}

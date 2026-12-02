@@ -24,7 +24,7 @@ export function FotoBunga({ path, className, rounded = true }) {
 
 export function Memuat({ teks = "Memuat..." }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-ink-700">
+    <div className="flex flex-col items-center gap-3 py-16 text-ink-800">
       <Loader2 className="h-7 w-7 animate-spin text-gold-500" />
       <p className="text-sm font-bold">{teks}</p>
     </div>
@@ -34,7 +34,7 @@ export function Memuat({ teks = "Memuat..." }) {
 export function Kosong({ ikon: Ikon = Flower2, judul, teks, children }) {
   return (
     <div className="sk-card mx-auto mt-6 flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <div className="sk-plate flex h-16 w-16 items-center justify-center rounded-full text-ink-800">
+      <div className="sk-plate sk-medal flex h-16 w-16 items-center justify-center rounded-full text-ink-800">
         <Ikon className="h-8 w-8" strokeWidth={1.6} />
       </div>
       <h3 className="mt-2 font-display text-lg font-bold text-ink-900">{judul}</h3>
@@ -66,7 +66,7 @@ export function Konfirmasi({ buka, onTutup, judul, teks, labelYa = "Ya, hapus", 
 export function JudulHalaman({ judul, aksi }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="font-display text-2xl font-bold text-ink-900">{judul}</h2>
+      <h2 className="sk-deboss font-display text-2xl font-extrabold">{judul}</h2>
       {aksi}
     </div>
   );

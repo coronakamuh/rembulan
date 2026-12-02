@@ -34,11 +34,11 @@ export default function Login() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-10">
       <div className="mb-8 flex flex-col items-center text-center">
-        <div className="sk-plate flex h-24 w-24 items-center justify-center rounded-full text-ink-800">
+        <div className="sk-plate sk-medal flex h-24 w-24 items-center justify-center rounded-full text-ink-800">
           <Moon className="h-12 w-12" strokeWidth={1.6} />
         </div>
-        <h1 className="mt-4 font-display text-4xl font-extrabold text-ink-900">{APP_NAME}</h1>
-        <p className="mt-1 text-sm font-bold text-ink-700">Katalog bunga &amp; catatan penjualan</p>
+        <h1 className="sk-deboss mt-4 font-display text-4xl font-extrabold">{APP_NAME}</h1>
+        <p className="sk-deboss mt-1 text-sm font-extrabold">Katalog bunga &amp; catatan penjualan</p>
       </div>
 
       <form onSubmit={masuk} className="sk-card rb-pop space-y-4 p-5">
@@ -91,7 +91,7 @@ export default function Login() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-xs font-bold text-ink-700/70">
+      <p className="sk-deboss mt-6 text-center text-xs font-extrabold">
         {APP_NAME} {APP_VERSION}
       </p>
     </div>
