@@ -1,11 +1,13 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Download, FileSpreadsheet, ImagePlus, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { Download, FileSpreadsheet, ImagePlus, Loader2, RotateCcw, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DAFTAR_TEMA } from "@/lib/tema";
 import { logoDariFile } from "@/lib/nota";
-import { cadangkan, eksporExcel } from "@/lib/cadangan";
+import { bacaCadangan, cadangkan, eksporExcel, pulihkan, type IsiCadangan } from "@/lib/cadangan";
 import type { TemaId } from "@/lib/tipe";
 import { PENGATURAN_BAWAAN, usePengaturan } from "@/store/pengaturan";
+import { useBunga } from "@/store/bunga";
+import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +28,10 @@ export default function PengaturanPage() {
   const [memprosesLogo, setMemprosesLogo] = useState(false);
   const [bukaReset, setBukaReset] = useState(false);
   const [sibuk, setSibuk] = useState<"cadangan" | "excel" | null>(null);
+  const [pulih, setPulih] = useState<{ nama: string; isi: IsiCadangan } | null>(null);
+  const [memulihkan, setMemulihkan] = useState(false);
   const berkas = useRef<HTMLInputElement>(null);
+  const berkasCadangan = useRef<HTMLInputElement>(null);
 
   const berubah =
     nama !== pengaturan.namaUsaha ||
@@ -97,6 +102,44 @@ export default function PengaturanPage() {
       toast("Gagal membuat Excel. Coba lagi.", "galat");
     } finally {
       setSibuk(null);
+    }
+  }
+
+  async function pilihCadangan(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      setPulih({ nama: f.name, isi: await bacaCadangan(f) });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Berkas cadangan tidak bisa dibaca", "galat");
+    }
+  }
+
+  async function jalankanPulih() {
+    if (!pulih || memulihkan) return;
+    setMemulihkan(true);
+    try {
+      const h = await pulihkan(pulih.isi);
+      // Isian kepala nota ikut disegarkan karena pengaturan bisa berubah
+      const p = usePengaturan.getState().pengaturan;
+      setNama(p.namaUsaha);
+      setAlamat(p.alamat);
+      setUcapan(p.ucapan);
+      setLogo(p.logo);
+      // Muat ulang daftar supaya halaman lain langsung menampilkan data yang baru masuk
+      await Promise.all([useBunga.getState().muat(), usePenjualan.getState().muatRiwayat()]);
+      if (h.penjualanBaru === 0 && h.bungaBaru === 0) {
+        toast("Tidak ada data baru. Semua isi cadangan sudah ada.");
+      } else {
+        toast(`Dipulihkan: ${h.penjualanBaru} penjualan dan ${h.bungaBaru} bunga ditambahkan`);
+      }
+    } catch (err) {
+      const pesan = err instanceof Error ? err.message : (err as { message?: string } | null)?.message;
+      toast(`Gagal memulihkan${pesan ? `: ${pesan}` : ". Coba lagi."}`, "galat");
+    } finally {
+      setMemulihkan(false);
+      setPulih(null);
     }
   }
 
@@ -194,16 +237,32 @@ export default function PengaturanPage() {
           <h3 className="text-base font-bold text-ink-900">Data</h3>
           <p className="mt-0.5 text-[13px] text-ink-700">
             Cadangan (JSON) berisi penjualan, katalog bunga, dan pengaturan; foto bunga tidak ikut. Excel berisi rekap penjualan.
+            Pulihkan memasukkan kembali data dari berkas cadangan.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="cream" onClick={jalankanCadangan} disabled={sibuk !== null}>
+          <Button variant="cream" onClick={jalankanCadangan} disabled={sibuk !== null || memulihkan}>
             {sibuk === "cadangan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Cadangkan
           </Button>
-          <Button variant="cream" onClick={jalankanExcel} disabled={sibuk !== null}>
+          <Button variant="cream" onClick={jalankanExcel} disabled={sibuk !== null || memulihkan}>
             {sibuk === "excel" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />} Ekspor Excel
           </Button>
         </div>
+        <Button
+          variant="cream"
+          className="w-full"
+          onClick={() => berkasCadangan.current?.click()}
+          disabled={sibuk !== null || memulihkan}
+        >
+          <Upload className="h-4 w-4" /> Pulihkan dari cadangan
+        </Button>
+        <input
+          ref={berkasCadangan}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={pilihCadangan}
+        />
       </section>
 
       <Button variant="cream" className="w-full" onClick={() => setBukaReset(true)}>
@@ -217,6 +276,22 @@ export default function PengaturanPage() {
         teks="Kepala nota, logo, dan tema kembali seperti semula."
         labelYa="Ya, kembalikan"
         onYa={kembalikan}
+      />
+
+      <Konfirmasi
+        buka={!!pulih}
+        onTutup={() => setPulih(null)}
+        judul="Pulihkan dari cadangan?"
+        teks={
+          pulih
+            ? `${pulih.nama} berisi ${pulih.isi.penjualan.length} penjualan dan ${pulih.isi.bunga.length} bunga. ` +
+              "Data yang sudah ada tidak dihapus dan tidak ditimpa; hanya yang belum ada yang ditambahkan. " +
+              "Kepala nota, logo, dan tema di perangkat ini diganti sesuai cadangan."
+            : ""
+        }
+        labelYa="Ya, pulihkan"
+        onYa={jalankanPulih}
+        memproses={memulihkan}
       />
     </div>
   );
