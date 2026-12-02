@@ -216,8 +216,8 @@ export default function JualPage({ keKatalog, onTersimpan }: JualPageProps) {
               Simpan penjualan
             </Button>
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
