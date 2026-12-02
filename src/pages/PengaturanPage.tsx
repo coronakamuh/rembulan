@@ -1,8 +1,9 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { ImagePlus, RotateCcw, Trash2 } from "lucide-react";
+import { Download, FileSpreadsheet, ImagePlus, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DAFTAR_TEMA } from "@/lib/tema";
 import { logoDariFile } from "@/lib/nota";
+import { cadangkan, eksporExcel } from "@/lib/cadangan";
 import type { TemaId } from "@/lib/tipe";
 import { PENGATURAN_BAWAAN, usePengaturan } from "@/store/pengaturan";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export default function PengaturanPage() {
   const [logo, setLogo] = useState<string | null>(pengaturan.logo);
   const [memprosesLogo, setMemprosesLogo] = useState(false);
   const [bukaReset, setBukaReset] = useState(false);
+  const [sibuk, setSibuk] = useState<"cadangan" | "excel" | null>(null);
   const berkas = useRef<HTMLInputElement>(null);
 
   const berubah =
@@ -70,6 +72,32 @@ export default function PengaturanPage() {
     setBukaReset(false);
     if (ok) toast("Pengaturan dikembalikan ke bawaan");
     else toast("Tidak bisa menyimpan di perangkat ini", "galat");
+  }
+
+  async function jalankanCadangan() {
+    if (sibuk) return;
+    setSibuk("cadangan");
+    try {
+      const h = await cadangkan();
+      toast(`Cadangan diunduh: ${h.penjualan} penjualan, ${h.bunga} bunga`);
+    } catch {
+      toast("Gagal membuat cadangan. Coba lagi.", "galat");
+    } finally {
+      setSibuk(null);
+    }
+  }
+
+  async function jalankanExcel() {
+    if (sibuk) return;
+    setSibuk("excel");
+    try {
+      const n = await eksporExcel();
+      toast(`Excel diunduh: ${n} penjualan`);
+    } catch {
+      toast("Gagal membuat Excel. Coba lagi.", "galat");
+    } finally {
+      setSibuk(null);
+    }
   }
 
   return (
@@ -158,6 +186,23 @@ export default function PengaturanPage() {
               </button>
             );
           })}
+        </div>
+      </section>
+
+      <section className="sk-card space-y-3 p-4">
+        <div>
+          <h3 className="text-base font-bold text-ink-900">Data</h3>
+          <p className="mt-0.5 text-[13px] text-ink-700">
+            Cadangan (JSON) berisi penjualan, katalog bunga, dan pengaturan; foto bunga tidak ikut. Excel berisi rekap penjualan.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="cream" onClick={jalankanCadangan} disabled={sibuk !== null}>
+            {sibuk === "cadangan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Cadangkan
+          </Button>
+          <Button variant="cream" onClick={jalankanExcel} disabled={sibuk !== null}>
+            {sibuk === "excel" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />} Ekspor Excel
+          </Button>
         </div>
       </section>
 
