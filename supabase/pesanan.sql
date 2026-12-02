@@ -1,6 +1,7 @@
--- Rembulan v1.11.0: pesanan bouquet bebas (nama, harga, catatan, No. HP).
--- Jalankan SEKALI di Supabase > SQL Editor sebelum mencatat penjualan dengan versi ini.
--- Aman dijalankan ulang. Data lama tidak diubah.
+-- Rembulan v1.12.0: pesanan bouquet bebas (nama, harga, jumlah, catatan, No. HP).
+-- Jalankan di Supabase > SQL Editor. Aman dijalankan ulang (create or replace); data lama tidak diubah.
+-- Kalau sebelumnya sudah menjalankan versi v1.11.0, jalankan lagi file ini: yang berubah hanya fungsi
+-- rb_simpan_pesanan (sekarang menyimpan jumlah per bouquet; subtotal = harga x jumlah).
 
 -- 1. Kolom baru
 alter table public.rb_penjualan add column if not exists no_hp text;
@@ -18,7 +19,7 @@ begin
   end if;
 end $$;
 
--- 3. Fungsi simpan pesanan: satu pembeli, satu atau banyak bouquet
+-- 3. Fungsi simpan pesanan: satu pembeli, satu atau banyak bouquet (masing-masing dengan jumlah)
 create or replace function public.rb_simpan_pesanan(
   p_pembeli text,
   p_no_hp text,
@@ -34,6 +35,7 @@ declare
   v_total numeric := 0;
   it jsonb;
   v_harga numeric;
+  v_jumlah int;
 begin
   if not public.rb_is_admin() then
     raise exception 'Tidak diizinkan';
@@ -47,10 +49,14 @@ begin
       raise exception 'Nama bouquet wajib diisi';
     end if;
     v_harga := coalesce((it->>'harga')::numeric, 0);
+    v_jumlah := coalesce((it->>'jumlah')::int, 1);
     if v_harga <= 0 then
       raise exception 'Harga bouquet tidak valid';
     end if;
-    v_total := v_total + v_harga;
+    if v_jumlah < 1 or v_jumlah > 99 then
+      raise exception 'Jumlah bouquet tidak valid';
+    end if;
+    v_total := v_total + v_harga * v_jumlah;
   end loop;
 
   insert into public.rb_penjualan (tanggal, pembeli, no_hp, metode, total)
@@ -64,13 +70,15 @@ begin
   returning id into v_id;
 
   for it in select * from jsonb_array_elements(p_items) loop
+    v_harga := (it->>'harga')::numeric;
+    v_jumlah := coalesce((it->>'jumlah')::int, 1);
     insert into public.rb_penjualan_item (penjualan_id, nama_bunga, jumlah, harga, subtotal, catatan)
     values (
       v_id,
       btrim(it->>'nama'),
-      1,
-      (it->>'harga')::numeric,
-      (it->>'harga')::numeric,
+      v_jumlah,
+      v_harga,
+      v_harga * v_jumlah,
       left(nullif(btrim(it->>'catatan'), ''), 200)
     );
   end loop;
