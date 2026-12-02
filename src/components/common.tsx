@@ -23,14 +23,39 @@ export function FotoBunga({ path, className }: { path: string | null | undefined
   );
 }
 
+/**
+ * Bentuk kerangka memuat, disesuaikan dengan halaman yang akan tampil:
+ * - `daftar`: kartu foto + dua baris teks (Katalog)
+ * - `jual`: seperti `daftar`, dengan tombol bulat di kanan (Catat Penjualan)
+ * - `riwayat`: judul tanggal + kartu bermedali (Riwayat)
+ * - `laporan`: kartu total, grafik batang, dan daftar omzet (Laporan)
+ */
+export type BentukMemuat = "daftar" | "jual" | "riwayat" | "laporan";
+
 interface MemuatProps {
   teks?: string;
   spinner?: boolean;
   jumlah?: number;
+  bentuk?: BentukMemuat;
 }
 
-/* Kerangka memuat: bentuk kartu berkilau, terasa lebih cepat daripada spinner */
-export function Memuat({ teks = "Memuat...", spinner = false, jumlah = 3 }: MemuatProps) {
+const TINGGI_BATANG = [35, 55, 40, 70, 50, 85, 45, 60, 30, 75, 55, 40];
+
+function KartuRiwayatSkeleton() {
+  return (
+    <div className="sk-card flex items-center gap-3 p-3.5">
+      <div className="sk-skel h-11 w-11 shrink-0 rounded-full" />
+      <div className="flex-1 space-y-2">
+        <div className="sk-skel h-3.5 w-1/2 rounded-full" />
+        <div className="sk-skel h-3 w-1/3 rounded-full" />
+      </div>
+      <div className="sk-skel h-4 w-16 rounded-full" />
+    </div>
+  );
+}
+
+/* Kerangka memuat: bentuk berkilau yang mirip isi halaman, terasa lebih cepat daripada spinner */
+export function Memuat({ teks = "Memuat...", spinner = false, jumlah = 3, bentuk = "daftar" }: MemuatProps) {
   if (spinner) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-ink-800" role="status">
@@ -39,6 +64,64 @@ export function Memuat({ teks = "Memuat...", spinner = false, jumlah = 3 }: Memu
       </div>
     );
   }
+
+  if (bentuk === "laporan") {
+    return (
+      <div className="space-y-4" role="status" aria-busy="true">
+        <span className="sr-only">{teks}</span>
+        <div className="sk-card p-6 text-center">
+          <div className="sk-skel mx-auto h-3 w-28 rounded-full" />
+          <div className="sk-skel mx-auto mt-3 h-9 w-48 rounded-xl" />
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="sk-skel h-14 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+        <div className="sk-card p-6">
+          <div className="sk-skel h-4 w-40 rounded-full" />
+          <div className="mt-4 flex h-36 items-end gap-[3px]">
+            {TINGGI_BATANG.map((t, i) => (
+              <div key={i} className="sk-skel flex-1 rounded-md" style={{ height: `${t}%` }} />
+            ))}
+          </div>
+        </div>
+        <div className="sk-card space-y-4 p-6">
+          <div className="sk-skel h-4 w-32 rounded-full" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="flex-1 space-y-2">
+                <div className="sk-skel h-3.5 w-1/2 rounded-full" />
+                <div className="sk-skel h-3 w-1/4 rounded-full" />
+              </div>
+              <div className="sk-skel h-4 w-16 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (bentuk === "riwayat") {
+    return (
+      <div className="space-y-6" role="status" aria-busy="true">
+        <span className="sr-only">{teks}</span>
+        {Array.from({ length: 2 }).map((_, g) => (
+          <div key={g}>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <div className="sk-skel h-3.5 w-24 rounded-full" />
+              <div className="sk-skel h-3.5 w-20 rounded-full" />
+            </div>
+            <div className="space-y-2.5">
+              <KartuRiwayatSkeleton />
+              {g === 0 && <KartuRiwayatSkeleton />}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3" role="status" aria-busy="true">
       <span className="sr-only">{teks}</span>
@@ -49,6 +132,7 @@ export function Memuat({ teks = "Memuat...", spinner = false, jumlah = 3 }: Memu
             <div className="sk-skel h-3.5 w-2/3 rounded-full" />
             <div className="sk-skel h-3 w-1/3 rounded-full" />
           </div>
+          {bentuk === "jual" && <div className="sk-skel h-11 w-11 shrink-0 rounded-xl" />}
         </div>
       ))}
     </div>
