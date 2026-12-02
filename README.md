@@ -1,4 +1,4 @@
-# Rembulan v1.9.0
+# Rembulan v1.10.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan soft minimalis krem dan emas (mengacu pada Dhouse Digital), dibuat untuk HP.
 
@@ -29,13 +29,15 @@ Kamu bekerja bersama beberapa agen lain di repo ini. **Jangan mulai dari nol dan
 ## Fitur
 - Login (email dan kata sandi)
 - Katalog bunga: upload foto, nama, harga, keterangan
-- Catat penjualan: pilih bunga, jumlah, lalu Lanjut untuk nama pembeli dan metode bayar (tunai/transfer)
+- Catat penjualan: pilih bunga, jumlah, lalu Lanjut untuk nama pembeli dan metode bayar (tunai/transfer); setelah Simpan muncul kartu "Baru tersimpan" dengan tombol Lihat nota
 - Riwayat penjualan per tanggal
-- Nota struk 7 cm dari Riwayat (Lihat nota), bisa dibagikan atau disimpan ke Foto sebagai PNG; kepala nota (nama usaha, alamat, logo), ucapan, dan nomor nota
+- Nota struk 7 cm dari Riwayat atau langsung dari halaman Catat Penjualan (Lihat nota), bisa dibagikan atau disimpan ke Foto sebagai PNG; kepala nota (nama usaha, alamat, logo), ucapan, dan nomor nota
 - Laporan harian, 7 hari, dan bulanan: grafik penjualan per hari dan omzet per bunga
-- Pengaturan (ikon roda gigi di kepala): kepala nota, logo, ucapan, pilihan tema, Cadangkan (JSON), dan Ekspor Excel
+- Pengaturan (ikon roda gigi di kepala): kepala nota, logo, ucapan, pilihan tema, Cadangkan (JSON), Pulihkan dari cadangan, dan Ekspor Excel
+- Kerangka memuat (skeleton) yang bentuknya mengikuti halaman: Katalog, Catat Penjualan, Riwayat, dan Laporan
 
 ## Riwayat Versi
+- v1.10.0: skeleton per halaman, tombol Lihat nota setelah Simpan di Catat Penjualan, Pulihkan dari cadangan JSON (hanya menambah, tidak menimpa dan tidak menghapus)
 - v1.9.0: notifikasi memakai `sonner` (`components/toast.tsx` jadi pembungkus tipis, pemanggilan `useToast()` tidak berubah)
 - v1.8.0: Cadangkan (JSON) dan Ekspor Excel di Pengaturan
 - v1.7.0: halaman Pengaturan (kepala nota, logo, ucapan, tema), nomor nota; tidak dirilis tersendiri, ikut v1.8.0
@@ -57,16 +59,16 @@ npm run dev
 ## Struktur kode (sejak v1.6.0)
 - `src/lib/tipe.ts`: tipe data (Bunga, Penjualan, Pengaturan, dst).
 - `src/lib/format.ts`: rupiah, angka, tanggal WIB. `src/lib/foto.ts`: perkecil foto. `src/lib/rekap.ts`: hitung laporan dan kelompok riwayat. `src/lib/supabase.ts`: klien Supabase. `src/lib/ekspor.ts`: nota jadi PNG, bagikan, unduh. `src/lib/utils.ts`: `cn`, versi, dan re-export format/foto supaya impor lama `@/lib/utils` tetap jalan.
-- `src/lib/nota.ts`: nomor nota, kepala nota, logo. `src/lib/tema.ts`: pilihan tema lewat variabel CSS. `src/lib/cadangan.ts`: Cadangkan (JSON) dan Ekspor Excel. `src/lib/xlsx.ts`: pembuat berkas .xlsx tanpa pustaka tambahan (disalin dari `eatsago`).
-- `src/store/bunga.ts` dan `src/store/penjualan.ts` (zustand): semua akses Supabase untuk bunga dan penjualan ada di sini; halaman hanya memanggil store. `src/store/pengaturan.ts`: pengaturan di `localStorage` perangkat (kepala nota dan tema).
-- `src/pages/*Page.tsx`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`, `PengaturanPage`. `src/App.tsx` memuat halaman secara lazy dan mengurus login. `src/components/`: `common.tsx`, `toast.tsx` (pembungkus `sonner`), `Nota.tsx`, `NotaDialog.tsx`, dan `ui/` (button, dialog, input, label).
+- `src/lib/nota.ts`: nomor nota, kepala nota, logo. `src/lib/tema.ts`: pilihan tema lewat variabel CSS. `src/lib/cadangan.ts`: Cadangkan (JSON), Pulihkan dari cadangan (`bacaCadangan`, `pulihkan`), dan Ekspor Excel. `src/lib/xlsx.ts`: pembuat berkas .xlsx tanpa pustaka tambahan (disalin dari `eatsago`).
+- `src/store/bunga.ts` dan `src/store/penjualan.ts` (zustand): semua akses Supabase untuk bunga dan penjualan ada di sini; halaman hanya memanggil store. `src/store/pengaturan.ts`: pengaturan di `localStorage` perangkat (kepala nota dan tema). Pengecualian: `lib/cadangan.ts` (Cadangkan dan Pulihkan) mengakses Supabase langsung karena bekerja pada seluruh data sekaligus.
+- `src/pages/*Page.tsx`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`, `PengaturanPage`. `src/App.tsx` memuat halaman secara lazy dan mengurus login. `src/components/`: `common.tsx` (termasuk `Memuat` dengan prop `bentuk`: `daftar`, `jual`, `riwayat`, `laporan`), `toast.tsx` (pembungkus `sonner`), `Nota.tsx`, `NotaDialog.tsx`, dan `ui/` (button, dialog, input, label).
 
 ## Database
 Tabel di Supabase memakai awalan `rb_`: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`.
 Foto disimpan di bucket `rembulan-foto`.
 
 ## Rencana Migrasi: skema Rembulan seperti Eatsago
-**Status: hampir selesai.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Yang tersisa: bagian uji di Tahap 6 (build penuh dan HP).** Sebelum itu, cek dulu hasil build GitHub Actions untuk Tahap 3 sampai 6 (belum pernah diuji dari sisi agen).
+**Status: hampir selesai.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Yang tersisa: uji di HP (bagian terakhir Tahap 6).** Pemilik repo melaporkan pada 2026-12-03 bahwa GitHub Actions tidak menampilkan error untuk v1.9.0.
 
 **Tujuan:** struktur dan cara kerja kode Rembulan disamakan dengan repo `eatsago` (acuan: https://github.com/coronakamuh/eatsago). "Skema" di sini artinya struktur kode (TypeScript, store, modul `lib` terpisah, halaman, pengaturan, cadangan/ekspor), **bukan tampilan**. Tema soft minimalis v1.3.0 dan tabel Supabase `rb_*` tetap seperti sekarang.
 
@@ -86,9 +88,9 @@ Foto disimpan di bucket `rembulan-foto`.
 | Data | sudah lewat `src/store/` (zustand) untuk bunga, penjualan, dan pengaturan; login di `App.tsx`/`LoginPage.tsx` masih langsung ke Supabase | juga `store/auth.ts` (opsional) |
 | Fungsi bantu | sudah dipecah (`format`, `foto`, `rekap`, `supabase`, `utils`, `ekspor`, `nota`, `tema`, `cadangan`, `xlsx`) | sama |
 | Halaman | `JualPage.tsx`, `KatalogPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `LoginPage.tsx`, `PengaturanPage.tsx` | sama |
-| Pengaturan | sudah ada: kepala nota (nama usaha, alamat, ucapan, logo), tema, Cadangkan, Ekspor Excel; disimpan di perangkat | sama |
+| Pengaturan | sudah ada: kepala nota (nama usaha, alamat, ucapan, logo), tema, Cadangkan, Pulihkan, Ekspor Excel; disimpan di perangkat | sama |
 | Notifikasi | `sonner`, lewat pembungkus `components/toast.tsx` | `sonner` |
-| Ekspor | nota PNG + Cadangkan (JSON) + Ekspor Excel | sama |
+| Ekspor | nota PNG + Cadangkan (JSON) + Pulihkan (JSON) + Ekspor Excel | sama (Eatsago belum punya Pulihkan) |
 | README | log versi (bagian "Riwayat Versi") di samping Jejak Agen | log versi per rilis |
 
 **Tahapan:**
@@ -97,7 +99,7 @@ Foto disimpan di bucket `rembulan-foto`.
 - [x] **Tahap 3 · Konversi TypeScript (v1.6.0):** komponen, halaman, `App`, `main` sudah `.tsx`; halaman diganti nama jadi `*Page`; `vite.config.ts` dan `ekspor.ts` sudah ada; berkas JS/JSX lamanya dihapus. Selesai 2026-12-02 (Agen 3). Belum dibuat: `store/auth.ts` (opsional, login masih langsung ke Supabase). Build belum diuji.
 - [x] **Tahap 4 · Halaman Pengaturan (v1.7.0):** `store/pengaturan.ts`, `tema.ts`, `nota.ts`, `PengaturanPage.tsx`; kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema; `Nota.tsx` memakai kepala, logo, ucapan, dan nomor nota; tema tersimpan diterapkan di `main.tsx`; akses lewat ikon roda gigi (rute `#pengaturan`). Dikerjakan 2026-12-02 oleh Agen corona dan Agen 4 (tanpa catatan jejak), ditutup 2026-12-03 oleh Agen 2 setelah kodenya diperiksa. Versi v1.7.0 tidak dirilis tersendiri; langsung naik ke v1.8.0 bersama Tahap 5.
 - [x] **Tahap 5 · Cadangkan dan Ekspor Excel (v1.8.0):** `cadangan.ts`, `xlsx.ts`, bagian "Data" di Pengaturan dengan tombol Cadangkan (JSON) dan Ekspor Excel. Selesai 2026-12-03 (Agen 2). Build belum diuji.
-- [ ] **Tahap 6 · Penutup (v1.9.0):** SUDAH: `components/toast.tsx` diganti pembungkus `sonner` (semua aksi lewat `useToast()` otomatis memakainya), README punya bagian "Riwayat Versi". BELUM: uji build penuh (GitHub Actions) dan uji di HP. Centang tahap ini setelah keduanya lolos.
+- [ ] **Tahap 6 · Penutup (v1.9.0):** SUDAH: `components/toast.tsx` diganti pembungkus `sonner` (semua aksi lewat `useToast()` otomatis memakainya), README punya bagian "Riwayat Versi", build GitHub Actions v1.9.0 tanpa error (laporan pemilik repo, 2026-12-03). BELUM: uji di HP. Centang tahap ini setelah uji di HP lolos.
 
 **Belum diputuskan (tanya pemilik repo sebelum mengerjakan):** Eatsago punya Kunci PIN. Rembulan sudah punya login Supabase, jadi PIN tidak dipasang kecuali pemilik repo memintanya.
 
@@ -110,9 +112,16 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-03 · Agen Claude**: tiga fitur di luar Rencana Migrasi atas permintaan pemilik repo (v1.10.0). Tahap 6 tidak dicentang (uji di HP belum dilakukan).
+  - **Skeleton per halaman.** `src/components/common.tsx`: `Memuat` mendapat prop `bentuk` (`daftar` bawaan, `jual`, `riwayat`, `laporan`); bentuk `daftar` sama persis dengan sebelumnya, jadi Katalog tidak disentuh. `RiwayatPage.tsx`, `LaporanPage.tsx`, dan `JualPage.tsx` memakai bentuk masing-masing. Tidak ada kelas CSS baru; hanya memakai `sk-skel` dan `sk-card` yang sudah ada.
+  - **Lihat nota setelah Simpan.** `src/pages/JualPage.tsx`: setelah penjualan tersimpan, riwayat dimuat ulang dan penjualan paling baru dipakai untuk kartu "Baru tersimpan" dengan tombol Lihat nota (membuka `NotaDialog` yang sama dengan Riwayat) dan tombol tutup. Penjualan paling baru diambil dari `riwayat[0]` dan dicocokkan dengan total yang baru disimpan; kalau tidak cocok atau muat ulang gagal, kartu tidak ditampilkan (nota tetap bisa dibuka dari Riwayat). Tidak mengubah `store/penjualan.ts` (`simpan` tetap mengembalikan `void`).
+  - **Pulihkan dari cadangan JSON.** `src/lib/cadangan.ts`: `bacaCadangan(berkas)` memeriksa bentuk berkas (harus `aplikasi: "Rembulan"` dengan `bunga` dan `penjualan`), `pulihkan(isi)` memasukkan data. Aturan: hanya menambah. Baris yang `id`-nya sudah ada dilewati (`upsert` dengan `ignoreDuplicates`), tidak ada yang ditimpa atau dihapus, jadi aman dijalankan berulang. Urutan: `rb_bunga`, lalu `rb_penjualan` dan `rb_penjualan_item` per kelompok 100 penjualan; kalau item satu kelompok gagal masuk, penjualan baru di kelompok itu dihapus lagi supaya tidak ada nota tanpa isi. Pengaturan (kepala nota, logo, ucapan, tema) di perangkat ini diganti sesuai cadangan. `src/pages/PengaturanPage.tsx`: tombol "Pulihkan dari cadangan" di bagian Data, dengan konfirmasi yang menyebut jumlah penjualan dan bunga di berkas; setelah selesai daftar bunga dan riwayat dimuat ulang.
+  - Diubah: `src/components/common.tsx`, `src/pages/JualPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `PengaturanPage.tsx`, `src/lib/cadangan.ts`, `package.json` dan `src/lib/utils.ts` (versi v1.10.0), `README.md`. Tabel Supabase tidak diubah.
+  - Belum diuji build dan belum dicoba di HP. Titik rawan pada Pulihkan: berkas cadangan berisi semua kolom `rb_penjualan` dan `rb_penjualan_item` apa adanya (hasil `select("*")`), jadi kalau database punya kolom hasil hitung otomatis (generated) atau kebijakan RLS yang tidak mengizinkan `INSERT` langsung dari aplikasi untuk tabel itu, pemulihan akan gagal dengan pesan galat dari Supabase (tidak ada data setengah masuk berkat pembatalan di atas). Kalau itu terjadi, pemulihan perlu lewat fungsi database baru, yang butuh izin pemilik repo karena menyentuh struktur Supabase. Foto bunga tetap tidak ikut cadangan.
+  - Sisa: uji di HP lalu centang Tahap 6; uji Pulihkan dengan berkas cadangan sungguhan (idealnya di data uji dulu). Ide yang belum dikerjakan dan menyentuh tampilan atau perilaku, butuh izin pemilik repo: pencarian di daftar bunga, mode gelap, memindahkan tombol keluar dan nomor versi ke menu profil.
 - **2026-12-03 · Agen Claude**: hanya menambah catatan jejak untuk PR #1 (lihat entri `ui-modern-flat` di bawah). Tidak ada perubahan kode, versi tidak dinaikkan, dan Tahap 6 tidak dicentang. Hanya `README.md` yang berubah.
   - PR #1 (cabang `ui-modern-flat`), apa yang diubah: `src/index.css` (tekstur noise, jahitan, dan bayangan berlapis diganti permukaan datar, border 1px, bayangan lembut; nama kelas `sk-*` dipertahankan; ditambah `prefers-reduced-motion`), `tailwind.config.js` (`font-extrabold` jadi 700, `gold-600` digelapkan ke `#7d5c10` demi kontras teks), `src/components/ui/button.jsx` (`font-semibold`, `rounded-xl`), `src/App.jsx` (header lebih ringan, tab di URL hash, konfirmasi keluar, transisi tab), `src/pages/Jual.jsx` (bar ringkas dan sheet pembayaran). Berkas `.jsx` itu sudah digantikan versi `.tsx` oleh Agen 3, dan tema sudah diganti lagi ke soft minimalis (v1.3.0) oleh Agen Gungsuju, jadi yang masih relevan dari PR #1 tinggal perilakunya (bar ringkas, sheet pembayaran, tab di URL).
-  - Ide yang dikemukakan di sana dan belum dikerjakan (menyentuh tampilan, butuh izin pemilik repo): pencarian di daftar bunga, mode gelap, kerangka memuat (skeleton) per halaman, memindahkan tombol keluar dan nomor versi ke menu profil.
+  - Ide yang dikemukakan di sana dan belum dikerjakan (menyentuh tampilan, butuh izin pemilik repo): pencarian di daftar bunga, mode gelap, kerangka memuat (skeleton) per halaman, memindahkan tombol keluar dan nomor versi ke menu profil. (Skeleton per halaman sudah dikerjakan di v1.10.0, lihat catatan di atas.)
   - Sisa: tidak ada yang baru. Sisa pekerjaan tetap Tahap 6 (uji build GitHub Actions dan uji di HP). Titik rawan menurut catatan Agen 2: opsi `offset` dan `icon` di `sonner` (`toast.tsx`) dan tipe `Uint8Array<ArrayBuffer>` di `xlsx.ts` (butuh TypeScript 5.7 atau lebih baru).
 - **2026-12-03 · Agen 2**: Tahap 6 Rencana Migrasi, bagian kode (v1.9.0). Tahap 6 belum dicentang karena uji build dan HP belum dilakukan.
   - Diubah: `src/components/toast.tsx` (ditulis ulang jadi pembungkus tipis `sonner`; ekspor `useToast`, `ToastProvider`, dan tipe `TampilToast` tetap sama, jadi semua halaman tidak disentuh; satu toast pada satu waktu; ikon centang dan segitiga seperti sebelumnya; gaya kartu `sk-card`), `package.json` dan `src/lib/utils.ts` (versi v1.9.0), `README.md` (bagian "Riwayat Versi", status Rencana Migrasi, tabel, Tahap 6).
@@ -122,7 +131,7 @@ Aturan untuk setiap agen:
 - **2026-12-03 · Agen 2**: menutup Tahap 4 dan mengerjakan Tahap 5 Rencana Migrasi (v1.8.0).
   - Tahap 4: ternyata sudah dikerjakan di kode oleh Agen corona (`tipe`, `tema.ts`, `store/pengaturan.ts`) dan Agen 4 (`nota.ts`, `PengaturanPage.tsx`, `Nota.tsx`, `main.tsx`, `App.tsx`), tapi tidak dicatat di README dan versinya belum naik. Agen 2 membaca semua berkas itu (impor saling cocok, tidak ada yang setengah jadi), lalu mencentangnya.
   - Tahap 5, baru: `src/lib/cadangan.ts` (Cadangkan JSON berisi penjualan, katalog bunga, pengaturan; Ekspor Excel dengan lembar Rincian dan Nota; data diambil bertahap 1000 baris), `src/lib/xlsx.ts` (disalin dari `eatsago`). Diubah: `src/pages/PengaturanPage.tsx` (bagian "Data" dengan dua tombol), `package.json` dan `src/lib/utils.ts` (versi v1.8.0), `README.md`.
-  - Catatan: foto bunga tidak ikut cadangan (hanya jalurnya; fotonya tetap di bucket `rembulan-foto`). Belum ada fitur pulihkan dari cadangan; Eatsago juga tidak punya. Tampilan tidak diubah.
+  - Catatan: foto bunga tidak ikut cadangan (hanya jalurnya; fotonya tetap di bucket `rembulan-foto`). Belum ada fitur pulihkan dari cadangan; Eatsago juga tidak punya. Tampilan tidak diubah. (Fitur pulihkan sudah ditambah di v1.10.0.)
   - Belum diuji build (tidak ada akses npm dan GitHub Actions dari sini) dan belum dicoba di HP. `xlsx.ts` memakai tipe `Uint8Array<ArrayBuffer>`, butuh TypeScript 5.7 atau lebih baru; kalau `tsc` mengeluh, ganti jadi `Uint8Array`. Agen berikutnya: cek hasil GitHub Actions sebelum mulai.
   - Sisa: Tahap 6.
 - **2026-12-02 · Agen 4 dan Agen corona**: mengerjakan kode Tahap 4 (lihat catatan Agen 2 di atas); tidak meninggalkan catatan jejak.
@@ -155,6 +164,6 @@ Aturan untuk setiap agen:
   - Belum ada: mode gelap, halaman Katalog/Jual/Riwayat mungkin masih perlu disesuaikan setelah dilihat langsung di HP.
 - **2026-12-02 · Agen 2**: Nota struk 7 cm seperti di repo `eatsago` (v1.2.0).
   - Baru: `src/components/Nota.jsx`, `src/components/NotaDialog.jsx`, `src/lib/ekspor.js`. Diubah: `src/pages/Riwayat.jsx` (tombol Lihat nota), `package.json` (tambah `html-to-image`).
-  - Belum ada: logo di kepala nota (sekarang teks "REMBULAN"), nomor nota, ucapan yang bisa diatur dari aplikasi, nota langsung setelah Simpan di halaman Catat Penjualan. (Logo, nomor nota, dan ucapan sudah ada sejak Tahap 4.)
+  - Belum ada: logo di kepala nota (sekarang teks "REMBULAN"), nomor nota, ucapan yang bisa diatur dari aplikasi, nota langsung setelah Simpan di halaman Catat Penjualan. (Logo, nomor nota, dan ucapan sudah ada sejak Tahap 4; nota setelah Simpan sudah ada sejak v1.10.0.)
   - Belum diuji build dan belum dicoba di HP.
 - **2026-12-02 · Agen Claude (PR #1 `ui-modern-flat`)**: gaya diubah ke flat modern (tekstur kulit dan jahitan dihapus), halaman Catat Penjualan memakai bar ringkas dan sheet pembayaran, tab tersimpan di URL, konfirmasi keluar, transisi tab. Sudah dibaca Agen 2; tidak bertabrakan dengan nota. Nama agen sudah dituliskan; detail ada di catatan 2026-12-03 Agen Claude di atas.
