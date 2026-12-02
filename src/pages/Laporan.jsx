@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BarChart3, ChevronLeft, ChevronRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import {
   akhirBulan,
   awalBulan,
@@ -10,7 +9,9 @@ import {
   rupiah,
   tambahHari,
   tanggalPendek,
-} from "@/lib/utils";
+} from "@/lib/format";
+import { bangunGrafik, ringkasLaporan } from "@/lib/rekap";
+import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Memuat, Kosong, JudulHalaman } from "@/components/common";
 import { useToast } from "@/components/toast";
@@ -21,18 +22,12 @@ const PERIODE = [
   { id: "bulan", label: "Bulan" },
 ];
 
-// Semua tanggal dari awal sampai akhir (termasuk hari tanpa penjualan)
-function deretTanggal(dari, sampai) {
-  const hasil = [];
-  for (let t = dari; t <= sampai; t = tambahHari(t, 1)) hasil.push(t);
-  return hasil;
-}
-
 export default function Laporan({ versi }) {
   const toast = useToast();
+  const rows = usePenjualan((s) => s.laporan);
+  const muatLaporan = usePenjualan((s) => s.muatLaporan);
   const [periode, setPeriode] = useState("hari");
   const [patokBulan, setPatokBulan] = useState(awalBulan(hariIni()));
-  const [rows, setRows] = useState(null);
 
   const rentang = useMemo(() => {
     const h = hariIni();
@@ -41,64 +36,18 @@ export default function Laporan({ versi }) {
     return { dari: patokBulan, sampai: akhirBulan(patokBulan) };
   }, [periode, patokBulan]);
 
-  const muat = useCallback(async () => {
-    setRows(null);
-    const { data, error } = await supabase
-      .from("rb_penjualan")
-      .select("id, tanggal, metode, total, rb_penjualan_item(nama_bunga, jumlah, subtotal)")
-      .gte("tanggal", rentang.dari)
-      .lte("tanggal", rentang.sampai)
-      .order("tanggal", { ascending: true });
-    if (error) {
-      toast("Gagal memuat laporan", "gagal");
-      setRows([]);
-      return;
-    }
-    setRows(data);
-  }, [rentang, toast]);
-
   useEffect(() => {
-    muat();
-  }, [muat, versi]);
-
-  const ringkas = useMemo(() => {
-    if (!rows) return null;
-    let omzet = 0;
-    let tunai = 0;
-    let transfer = 0;
-    let qty = 0;
-    const perHari = {};
-    const perBunga = {};
-    rows.forEach((p) => {
-      const t = Number(p.total);
-      omzet += t;
-      if (p.metode === "transfer") transfer += t;
-      else tunai += t;
-      perHari[p.tanggal] = perHari[p.tanggal] || { tanggal: p.tanggal, nota: 0, total: 0 };
-      perHari[p.tanggal].nota += 1;
-      perHari[p.tanggal].total += t;
-      p.rb_penjualan_item.forEach((it) => {
-        qty += it.jumlah;
-        perBunga[it.nama_bunga] = perBunga[it.nama_bunga] || { nama: it.nama_bunga, jumlah: 0, total: 0 };
-        perBunga[it.nama_bunga].jumlah += it.jumlah;
-        perBunga[it.nama_bunga].total += Number(it.subtotal);
-      });
+    muatLaporan(rentang.dari, rentang.sampai).then((ok) => {
+      if (!ok) toast("Gagal memuat laporan", "gagal");
     });
-    const bunga = Object.values(perBunga).sort((a, b) => b.total - a.total);
-    return { omzet, tunai, transfer, qty, nota: rows.length, bunga, perHari };
-  }, [rows]);
+  }, [muatLaporan, rentang, toast, versi]);
+
+  const ringkas = useMemo(() => (rows ? ringkasLaporan(rows) : null), [rows]);
 
   // Data grafik: satu batang per hari, hari tertinggi diberi warna lain
   const grafik = useMemo(() => {
     if (!ringkas || periode === "hari") return null;
-    const deret = deretTanggal(rentang.dari, rentang.sampai).map((tgl) => ({
-      tanggal: tgl,
-      total: ringkas.perHari[tgl]?.total || 0,
-      nota: ringkas.perHari[tgl]?.nota || 0,
-    }));
-    const maks = Math.max(1, ...deret.map((d) => d.total));
-    const hariTop = deret.reduce((a, b) => (b.total > a.total ? b : a), deret[0]);
-    return { deret, maks, hariTop };
+    return bangunGrafik(ringkas, rentang.dari, rentang.sampai);
   }, [ringkas, periode, rentang]);
 
   const langkahLabel = grafik && grafik.deret.length <= 8 ? 1 : 5;

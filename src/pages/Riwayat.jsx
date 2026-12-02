@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Banknote, ChevronDown, Landmark, ReceiptText, Trash2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { rupiah, tanggalPendek } from "@/lib/utils";
+import { rupiah, tanggalPendek } from "@/lib/format";
+import { kelompokPerTanggal } from "@/lib/rekap";
+import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Memuat, Kosong, Konfirmasi, JudulHalaman } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
@@ -9,57 +10,38 @@ import { useToast } from "@/components/toast";
 
 export default function Riwayat({ versi }) {
   const toast = useToast();
-  const [data, setData] = useState(null);
+  const data = usePenjualan((s) => s.riwayat);
+  const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
+  const hapusPenjualan = usePenjualan((s) => s.hapus);
   const [terbuka, setTerbuka] = useState(null);
   const [hapus, setHapus] = useState(null);
   const [nota, setNota] = useState(null);
   const [menghapus, setMenghapus] = useState(false);
 
-  const muat = useCallback(async () => {
-    const { data: rows, error } = await supabase
-      .from("rb_penjualan")
-      .select("*, rb_penjualan_item(*)")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(150);
-    if (error) {
-      toast("Gagal memuat riwayat", "gagal");
-      setData([]);
-      return;
-    }
-    setData(rows);
-  }, [toast]);
-
   useEffect(() => {
-    muat();
-  }, [muat, versi]);
+    muatRiwayat().then((ok) => {
+      if (!ok) toast("Gagal memuat riwayat", "gagal");
+    });
+  }, [muatRiwayat, toast, versi]);
 
   async function hapusNota() {
     setMenghapus(true);
-    const { error } = await supabase.from("rb_penjualan").delete().eq("id", hapus.id);
-    setMenghapus(false);
-    if (error) {
+    try {
+      await hapusPenjualan(hapus.id);
+    } catch {
+      setMenghapus(false);
       toast("Gagal menghapus", "gagal");
       return;
     }
+    setMenghapus(false);
     setHapus(null);
     toast("Penjualan dihapus");
-    muat();
   }
 
   if (data === null) return <Memuat />;
 
   // kelompokkan per tanggal
-  const kelompok = [];
-  data.forEach((p) => {
-    let g = kelompok[kelompok.length - 1];
-    if (!g || g.tanggal !== p.tanggal) {
-      g = { tanggal: p.tanggal, daftar: [], total: 0 };
-      kelompok.push(g);
-    }
-    g.daftar.push(p);
-    g.total += Number(p.total);
-  });
+  const kelompok = kelompokPerTanggal(data);
 
   return (
     <div>

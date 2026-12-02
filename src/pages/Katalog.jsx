@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Flower2, ImagePlus, Loader2, Plus, Search, Trash2 } from "lucide-react";
-import { supabase, BUCKET_FOTO } from "@/lib/supabase";
-import { bacaAngka, formatTitik, perkecilFoto, rupiah } from "@/lib/utils";
+import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
+import { perkecilFoto } from "@/lib/foto";
+import { useBunga } from "@/store/bunga";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,26 +12,16 @@ import { useToast } from "@/components/toast";
 
 export default function Katalog() {
   const toast = useToast();
-  const [data, setData] = useState(null);
+  const data = useBunga((s) => s.daftar);
+  const muat = useBunga((s) => s.muat);
   const [cari, setCari] = useState("");
   const [form, setForm] = useState(null); // null = tertutup, {} = baru, {id,...} = ubah
 
-  const muat = useCallback(async () => {
-    const { data: rows, error } = await supabase
-      .from("rb_bunga")
-      .select("*")
-      .order("nama", { ascending: true });
-    if (error) {
-      toast("Gagal memuat katalog", "gagal");
-      setData([]);
-      return;
-    }
-    setData(rows);
-  }, [toast]);
-
   useEffect(() => {
-    muat();
-  }, [muat]);
+    muat().then((ok) => {
+      if (!ok) toast("Gagal memuat katalog", "gagal");
+    });
+  }, [muat, toast]);
 
   const tampil = (data || []).filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));
 
@@ -88,20 +79,15 @@ export default function Katalog() {
         </div>
       )}
 
-      <FormBunga
-        data={form}
-        onTutup={() => setForm(null)}
-        onSelesai={() => {
-          setForm(null);
-          muat();
-        }}
-      />
+      <FormBunga data={form} onTutup={() => setForm(null)} onSelesai={() => setForm(null)} />
     </div>
   );
 }
 
 function FormBunga({ data, onTutup, onSelesai }) {
   const toast = useToast();
+  const simpanBunga = useBunga((s) => s.simpan);
+  const hapusBunga = useBunga((s) => s.hapus);
   const buka = data !== null;
   const ubah = !!data?.id;
 
@@ -157,35 +143,15 @@ function FormBunga({ data, onTutup, onSelesai }) {
     }
     setMenyimpan(true);
     try {
-      let foto_path = fotoLama;
-      if (fotoBaru) {
-        const path = `${crypto.randomUUID()}.jpg`;
-        const { error: eUp } = await supabase.storage
-          .from(BUCKET_FOTO)
-          .upload(path, fotoBaru, { contentType: "image/jpeg", cacheControl: "31536000" });
-        if (eUp) throw eUp;
-        foto_path = path;
-      } else if (hapusFoto) {
-        foto_path = null;
-      }
-
-      const payload = {
+      await simpanBunga({
+        id: data?.id,
         nama: nama.trim(),
         harga: bacaAngka(harga),
         keterangan: ket.trim() || null,
-        foto_path,
-      };
-
-      const { error } = ubah
-        ? await supabase.from("rb_bunga").update(payload).eq("id", data.id)
-        : await supabase.from("rb_bunga").insert(payload);
-      if (error) throw error;
-
-      // hapus foto lama kalau diganti / dihapus
-      if (fotoLama && fotoLama !== foto_path) {
-        await supabase.storage.from(BUCKET_FOTO).remove([fotoLama]);
-      }
-
+        fotoLama,
+        fotoBaru,
+        hapusFoto,
+      });
       toast(ubah ? "Bunga diperbarui" : "Bunga ditambahkan");
       onSelesai();
     } catch {
@@ -197,13 +163,13 @@ function FormBunga({ data, onTutup, onSelesai }) {
 
   async function hapus() {
     setMenghapus(true);
-    const { error } = await supabase.from("rb_bunga").delete().eq("id", data.id);
-    if (error) {
+    try {
+      await hapusBunga(data);
+    } catch {
       setMenghapus(false);
       toast("Gagal menghapus", "gagal");
       return;
     }
-    if (data.foto_path) await supabase.storage.from(BUCKET_FOTO).remove([data.foto_path]);
     setMenghapus(false);
     setKonfirmHapus(false);
     toast("Bunga dihapus");

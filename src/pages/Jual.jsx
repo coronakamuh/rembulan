@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Banknote, ChevronRight, Flower2, Landmark, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { rupiah } from "@/lib/utils";
+import { rupiah } from "@/lib/format";
+import { useBunga } from "@/store/bunga";
+import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,26 +12,20 @@ import { useToast } from "@/components/toast";
 
 export default function Jual({ keKatalog, onTersimpan }) {
   const toast = useToast();
-  const [bunga, setBunga] = useState(null);
+  const bunga = useBunga((s) => s.daftar);
+  const muat = useBunga((s) => s.muat);
+  const simpanPenjualan = usePenjualan((s) => s.simpan);
   const [keranjang, setKeranjang] = useState({}); // { id: jumlah }
   const [pembeli, setPembeli] = useState("");
   const [metode, setMetode] = useState("tunai");
   const [menyimpan, setMenyimpan] = useState(false);
   const [bukaBayar, setBukaBayar] = useState(false);
 
-  const muat = useCallback(async () => {
-    const { data, error } = await supabase.from("rb_bunga").select("*").order("nama", { ascending: true });
-    if (error) {
-      toast("Gagal memuat katalog", "gagal");
-      setBunga([]);
-      return;
-    }
-    setBunga(data);
-  }, [toast]);
-
   useEffect(() => {
-    muat();
-  }, [muat]);
+    muat().then((ok) => {
+      if (!ok) toast("Gagal memuat katalog", "gagal");
+    });
+  }, [muat, toast]);
 
   const { total, jumlahItem } = useMemo(() => {
     let t = 0;
@@ -62,16 +57,14 @@ export default function Jual({ keKatalog, onTersimpan }) {
     if (jumlahItem === 0) return;
     setMenyimpan(true);
     const items = Object.entries(keranjang).map(([bunga_id, jumlah]) => ({ bunga_id, jumlah }));
-    const { error } = await supabase.rpc("rb_simpan_penjualan", {
-      p_pembeli: pembeli,
-      p_metode: metode,
-      p_items: items,
-    });
-    setMenyimpan(false);
-    if (error) {
+    try {
+      await simpanPenjualan({ pembeli, metode, items });
+    } catch {
+      setMenyimpan(false);
       toast("Gagal menyimpan penjualan. Coba lagi.", "gagal");
       return;
     }
+    setMenyimpan(false);
     toast(`Penjualan ${rupiah(total)} tersimpan`);
     setBukaBayar(false);
     setKeranjang({});
