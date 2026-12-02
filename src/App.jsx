@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { APP_NAME, APP_VERSION } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/toast";
-import { Memuat } from "@/components/common";
+import { Konfirmasi, Memuat } from "@/components/common";
 import Login from "@/pages/Login";
 import Katalog from "@/pages/Katalog";
 import Jual from "@/pages/Jual";
@@ -17,6 +17,12 @@ const TAB = [
   { id: "riwayat", label: "Riwayat", ikon: ReceiptText },
   { id: "laporan", label: "Laporan", ikon: BarChart3 },
 ];
+
+// Tab disimpan di URL (#katalog, #jual, ...) supaya refresh dan tombol Back berfungsi
+function tabDariHash() {
+  const h = window.location.hash.replace("#", "");
+  return TAB.some((t) => t.id === h) ? h : "katalog";
+}
 
 export default function App() {
   return (
@@ -86,36 +92,47 @@ function TidakDiizinkan({ email }) {
 }
 
 function Beranda() {
-  const [tab, setTab] = useState("katalog");
+  const [tab, setTab] = useState(tabDariHash);
   const [versiData, setVersiData] = useState(0); // naik tiap ada penjualan baru
+  const [bukaKeluar, setBukaKeluar] = useState(false);
+
+  useEffect(() => {
+    const ikuti = () => setTab(tabDariHash());
+    window.addEventListener("hashchange", ikuti);
+    return () => window.removeEventListener("hashchange", ikuti);
+  }, []);
+
+  function pilihTab(id) {
+    if (id === tab) return;
+    window.location.hash = id;
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="pt-safe sticky top-0 z-30 px-4 pb-2 pt-3 backdrop-blur-sm">
-        <div className="sk-leather flex items-center gap-3 px-4 py-2.5">
-          <div className="sk-plate sk-medal flex h-10 w-10 items-center justify-center rounded-full text-ink-800">
+      <header className="pt-safe sticky top-0 z-30 border-b border-cream-300/60 bg-cream-100/85 px-4 pb-2.5 pt-3 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="sk-plate flex h-10 w-10 items-center justify-center rounded-full text-ink-900">
             <Moon className="h-5 w-5" strokeWidth={1.8} />
           </div>
           <div className="flex-1 leading-tight">
-            <h1 className="sk-deboss font-display text-xl font-extrabold">{APP_NAME}</h1>
-            <p className="sk-deboss text-[11px] font-extrabold">{APP_VERSION}</p>
+            <h1 className="font-display text-xl font-bold text-ink-900">{APP_NAME}</h1>
+            <p className="text-xs text-ink-700/70">{APP_VERSION}</p>
           </div>
-          <Button variant="cream" size="icon" onClick={() => supabase.auth.signOut()} aria-label="Keluar">
+          <Button variant="ghost" size="icon" onClick={() => setBukaKeluar(true)} aria-label="Keluar">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-28 pt-3">
-        {tab === "katalog" && <Katalog />}
-        {tab === "jual" && (
-          <Jual
-            keKatalog={() => setTab("katalog")}
-            onTersimpan={() => setVersiData((v) => v + 1)}
-          />
-        )}
-        {tab === "riwayat" && <Riwayat versi={versiData} />}
-        {tab === "laporan" && <Laporan versi={versiData} />}
+      <main className="flex-1 px-4 pb-28 pt-4">
+        <div key={tab} className="rb-pop">
+          {tab === "katalog" && <Katalog />}
+          {tab === "jual" && (
+            <Jual keKatalog={() => pilihTab("katalog")} onTersimpan={() => setVersiData((v) => v + 1)} />
+          )}
+          {tab === "riwayat" && <Riwayat versi={versiData} />}
+          {tab === "laporan" && <Laporan versi={versiData} />}
+        </div>
       </main>
 
       <nav className="sk-nav pb-safe fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md" aria-label="Menu utama">
@@ -126,9 +143,9 @@ function Beranda() {
             return (
               <li key={t.id}>
                 <button
-                  onClick={() => setTab(t.id)}
+                  onClick={() => pilihTab(t.id)}
                   aria-current={aktif ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-extrabold transition-colors ${
+                  className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition-colors ${
                     aktif ? "sk-gold" : "sk-nav-item"
                   }`}
                 >
@@ -140,6 +157,15 @@ function Beranda() {
           })}
         </ul>
       </nav>
+
+      <Konfirmasi
+        buka={bukaKeluar}
+        onTutup={() => setBukaKeluar(false)}
+        judul="Keluar dari akun?"
+        teks="Kamu perlu login lagi untuk memakai aplikasi."
+        labelYa="Ya, keluar"
+        onYa={() => supabase.auth.signOut()}
+      />
     </div>
   );
 }
