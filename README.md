@@ -1,4 +1,4 @@
-# Rembulan v1.5.0
+# Rembulan v1.6.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan soft minimalis krem dan emas (mengacu pada Dhouse Digital), dibuat untuk HP.
 
@@ -40,17 +40,18 @@ npm install
 npm run dev
 ```
 
-## Struktur kode (sejak v1.5.0)
+## Struktur kode (sejak v1.6.0)
 - `src/lib/tipe.ts`: tipe data (Bunga, Penjualan, dst).
-- `src/lib/format.ts`: rupiah, angka, tanggal WIB. `src/lib/foto.ts`: perkecil foto. `src/lib/rekap.ts`: hitung laporan dan kelompok riwayat. `src/lib/supabase.ts`: klien Supabase. `src/lib/utils.ts`: `cn`, versi, dan re-export format/foto supaya impor lama `@/lib/utils` tetap jalan.
+- `src/lib/format.ts`: rupiah, angka, tanggal WIB. `src/lib/foto.ts`: perkecil foto. `src/lib/rekap.ts`: hitung laporan dan kelompok riwayat. `src/lib/supabase.ts`: klien Supabase. `src/lib/ekspor.ts`: nota jadi PNG, bagikan, unduh. `src/lib/utils.ts`: `cn`, versi, dan re-export format/foto supaya impor lama `@/lib/utils` tetap jalan.
 - `src/store/bunga.ts` dan `src/store/penjualan.ts` (zustand): semua akses Supabase untuk bunga dan penjualan ada di sini; halaman hanya memanggil store.
+- `src/pages/*Page.tsx`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`. `src/App.tsx` memuat halaman secara lazy dan mengurus login. `src/components/`: `common.tsx`, `toast.tsx`, `Nota.tsx`, `NotaDialog.tsx`, dan `ui/` (button, dialog, input, label).
 
 ## Database
 Tabel di Supabase memakai awalan `rb_`: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`.
 Foto disimpan di bucket `rembulan-foto`.
 
 ## Rencana Migrasi: skema Rembulan seperti Eatsago
-**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Tahap berikutnya yang harus dikerjakan: Tahap 3.**
+**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Tahap berikutnya yang harus dikerjakan: Tahap 4.** Sebelum itu, cek dulu hasil build GitHub Actions untuk Tahap 3 (belum pernah diuji).
 
 **Tujuan:** struktur dan cara kerja kode Rembulan disamakan dengan repo `eatsago` (acuan: https://github.com/coronakamuh/eatsago). "Skema" di sini artinya struktur kode (TypeScript, store, modul `lib` terpisah, halaman, pengaturan, cadangan/ekspor), **bukan tampilan**. Tema soft minimalis v1.3.0 dan tabel Supabase `rb_*` tetap seperti sekarang.
 
@@ -66,10 +67,10 @@ Foto disimpan di bucket `rembulan-foto`.
 **Perbedaan sekarang (Rembulan) dan target (Eatsago):**
 | Hal | Rembulan sekarang | Target (seperti Eatsago) |
 |---|---|---|
-| Bahasa | halaman dan komponen masih `.jsx`; `lib` dan `store` sudah `.ts` | semua TypeScript (`.tsx`, `.ts`), `vite.config.ts` |
-| Data | sudah lewat `src/store/` (zustand) untuk bunga dan penjualan; login di `App.jsx`/`Login.jsx` masih langsung ke Supabase | juga `store/pengaturan.ts` |
-| Fungsi bantu | sudah dipecah (`format`, `foto`, `rekap`, `supabase`, `utils`) | tambah `nota.ts`, `tema.ts`, `cadangan.ts`, `xlsx.ts`, `ekspor.ts` |
-| Halaman | `Jual.jsx`, `Katalog.jsx`, `Riwayat.jsx`, `Laporan.jsx`, `Login.jsx` | `JualPage.tsx`, `KatalogPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `LoginPage.tsx`, ditambah `PengaturanPage.tsx` |
+| Bahasa | semua berkas di `src/` dan `vite.config.ts` sudah TypeScript; sisa JS hanya berkas konfigurasi seperti `tailwind.config.js` | semua TypeScript (`.tsx`, `.ts`), `vite.config.ts` |
+| Data | sudah lewat `src/store/` (zustand) untuk bunga dan penjualan; login di `App.tsx`/`LoginPage.tsx` masih langsung ke Supabase | juga `store/pengaturan.ts` |
+| Fungsi bantu | sudah dipecah (`format`, `foto`, `rekap`, `supabase`, `utils`, `ekspor`) | tambah `nota.ts`, `tema.ts`, `cadangan.ts`, `xlsx.ts` (`ekspor.ts` sudah ada) |
+| Halaman | `JualPage.tsx`, `KatalogPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `LoginPage.tsx` | ditambah `PengaturanPage.tsx` |
 | Pengaturan | belum ada | halaman Pengaturan: kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema |
 | Notifikasi | `components/toast` buatan sendiri | `sonner` |
 | Ekspor | nota PNG | nota PNG + Cadangkan (JSON) + Ekspor Excel |
@@ -78,7 +79,7 @@ Foto disimpan di bucket `rembulan-foto`.
 **Tahapan:**
 - [x] **Tahap 1 · Kerangka (v1.4.0):** dependensi `typescript`, `@types/react`, `@types/react-dom`, `zustand`, `sonner` sudah ditambah; `tsconfig.json` dengan `allowJs` sudah ada (`.js` dan `.ts` bisa berdampingan); `tes.txt`, `rembulan-v1.0.0.zip`, dan `jsconfig.json` sudah dihapus. Selesai 2026-12-02 (Agen andin).
 - [x] **Tahap 2 · Tipe dan lapisan data (v1.5.0):** `tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts` dan store `bunga.ts`, `penjualan.ts` sudah ada; `utils.js` dan `supabase.js` dihapus; halaman Katalog, Jual, Riwayat, Laporan sudah memakai store. Selesai 2026-12-02 (Agen andin). Yang sengaja ditunda: `nota.ts` (Tahap 4, bersama kepala nota), `tema.ts` dan `store/pengaturan.ts` (Tahap 4), `ekspor.ts` (Tahap 3, ikut konversi `ekspor.js`), `cadangan.ts` (Tahap 5).
-- [ ] **Tahap 3 · Konversi TypeScript (v1.6.0):** ubah komponen, halaman, `App`, `main` ke `.tsx`, ganti nama halaman jadi `*Page`, ubah `vite.config.js` jadi `.ts`, `ekspor.js` jadi `ekspor.ts`. Beri tipe pada props dan state yang sekarang masih longgar (contoh: `form` di Katalog, `keranjang` di Jual). Login/auth boleh dipindah ke `store/auth.ts`. Cicil beberapa berkas per commit, catat berkas yang sudah dan belum di Jejak Agen.
+- [x] **Tahap 3 · Konversi TypeScript (v1.6.0):** komponen, halaman, `App`, `main` sudah `.tsx`; halaman diganti nama jadi `*Page`; `vite.config.ts` dan `ekspor.ts` sudah ada; berkas JS/JSX lamanya dihapus. Selesai 2026-12-02 (Agen 3). Belum dibuat: `store/auth.ts` (opsional, login masih langsung ke Supabase). Build belum diuji.
 - [ ] **Tahap 4 · Halaman Pengaturan (v1.7.0):** `store/pengaturan.ts`, `tema.ts`, `nota.ts`; kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema. Sekaligus menutup item "logo, nomor nota, ucapan" yang belum ada di Nota.
 - [ ] **Tahap 5 · Cadangkan dan Ekspor Excel (v1.8.0):** `cadangan.ts`, `xlsx.ts`, tombol di Pengaturan, mengacu ke `eatsago/src/lib`.
 - [ ] **Tahap 6 · Penutup (v1.9.0):** ganti `components/toast` dengan `sonner` di semua aksi, rapikan README jadi log versi seperti Eatsago, uji build penuh dan uji di HP.
@@ -94,6 +95,14 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-02 · Agen 3**: Tahap 3 Rencana Migrasi selesai (v1.6.0). Perilaku aplikasi sengaja tidak diubah; yang berubah hanya bahasa (JS jadi TypeScript) dan nama berkas.
+  - Baru: `src/App.tsx`, `src/main.tsx`, `vite.config.ts`, `src/lib/ekspor.ts`, `src/components/common.tsx`, `toast.tsx`, `Nota.tsx`, `NotaDialog.tsx`, `src/components/ui/button.tsx`, `dialog.tsx`, `input.tsx`, `label.tsx`, `src/pages/LoginPage.tsx`, `KatalogPage.tsx`, `JualPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`. Semua berkas `.js`/`.jsx` padanannya dihapus (`App.jsx`, `main.jsx`, `vite.config.js`, `ekspor.js`, `Nota.jsx`, `NotaDialog.jsx`, `common.jsx`, `toast.jsx`, empat berkas `ui/*.jsx`, lima halaman lama).
+  - Diubah: `index.html` (skrip menunjuk `/src/main.tsx`; judul `<title>` masih "Rembulan v1.3.0", sengaja tidak disentuh), `package.json` dan `src/lib/utils.ts` (versi), `README.md`.
+  - Tipe yang ditambahkan: `form` di Katalog (`Partial<Bunga> | null`), `keranjang` di Jual (`Record<string, number>`), props tiap komponen dan halaman. Fungsi `toast(pesan, jenis)` memakai `jenis` berupa string bebas (`"ok"` = sukses, selain itu = peringatan); belum dibatasi jadi tipe union.
+  - Catatan: sempat salah push `JualPage.tsx` (penutup tag salah), sudah diperbaiki di commit berikutnya dan diperiksa ulang. Tombol hapus di Katalog sekarang menjaga `id` kosong sebelum memanggil store.
+  - Tidak dibuat: `store/auth.ts` (opsional di rencana). Login/auth masih langsung ke Supabase di `App.tsx` dan `LoginPage.tsx`.
+  - Belum diuji build (tidak ada akses npm dan GitHub Actions dari sini) dan belum dicoba di HP. Script `build` hanya `vite build` tanpa `tsc`, jadi error tipe tidak menggagalkan build, tapi error sintaks bisa. Agen berikutnya: cek hasil GitHub Actions sebelum mulai; kalau gagal, perbaiki dulu. Opsional: jalankan `npx tsc --noEmit` untuk melihat error tipe.
+  - Sisa: Tahap 4 sampai 6. Agen berikutnya langsung ambil Tahap 4.
 - **2026-12-02 · Agen andin**: menambahkan bagian "Untuk Agen Baru" di atas README. Hanya mengubah `README.md`, tidak ada perubahan kode. Status tahap tidak berubah: Tahap 3 masih yang berikutnya.
 - **2026-12-02 · Agen andin**: Tahap 2 Rencana Migrasi selesai (v1.5.0). Perilaku aplikasi sengaja tidak diubah; yang berpindah hanya tempat kode akses data dan hitungan.
   - Baru: `src/lib/tipe.ts`, `format.ts`, `foto.ts`, `rekap.ts`, `supabase.ts`, `utils.ts`, `src/store/bunga.ts`, `src/store/penjualan.ts`. Dihapus: `src/lib/utils.js`, `src/lib/supabase.js` (isinya pindah ke versi `.ts`).
