@@ -1,8 +1,8 @@
-# Rembulan v1.3.0
+# Rembulan v1.4.0
 
 Aplikasi katalog bunga dan pencatatan penjualan. Tampilan soft minimalis krem dan emas (mengacu pada Dhouse Digital), dibuat untuk HP.
 
-**Teknologi:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Supabase.
+**Teknologi:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Supabase. Sedang bermigrasi ke TypeScript, zustand, dan sonner (lihat Rencana Migrasi).
 
 ## Fitur
 - Login (email dan kata sandi)
@@ -23,14 +23,14 @@ Tabel di Supabase memakai awalan `rb_`: `rb_admins`, `rb_bunga`, `rb_penjualan`,
 Foto disimpan di bucket `rembulan-foto`.
 
 ## Rencana Migrasi: skema Rembulan seperti Eatsago
-**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo.
+**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo. **Tahap berikutnya yang harus dikerjakan: Tahap 2.**
 
 **Tujuan:** struktur dan cara kerja kode Rembulan disamakan dengan repo `eatsago` (acuan: https://github.com/coronakamuh/eatsago). "Skema" di sini artinya struktur kode (TypeScript, store, modul `lib` terpisah, halaman, pengaturan, cadangan/ekspor), **bukan tampilan**. Tema soft minimalis v1.3.0 dan tabel Supabase `rb_*` tetap seperti sekarang.
 
 **Aturan migrasi (wajib untuk semua agen):**
 1. Kerjakan tahap berurutan. Jangan lompat tahap, jangan mulai ulang dari awal.
 2. **Kalau agen sebelumnya berhenti di tengah jalan, agen berikutnya WAJIB meneruskan** dari tahap pertama yang belum bercentang, setelah membaca catatan "Sisa" di Jejak Agen paling atas.
-3. Setiap tahap diakhiri dengan aplikasi yang masih bisa dibuild. Naikkan versi minor di `package.json` dan judul README tiap tahap selesai.
+3. Setiap tahap diakhiri dengan aplikasi yang masih bisa dibuild. Naikkan versi minor di `package.json`, `src/lib/utils.js` (`APP_VERSION`), dan judul README tiap tahap selesai.
 4. Jangan ubah struktur tabel Supabase tanpa izin pemilik repo.
 5. Setelah menyelesaikan satu langkah, centang di daftar bawah dan tulis jejak di bagian Jejak Agen (apa yang selesai, apa yang tersisa).
 6. Semua pekerjaan langsung di-push ke `main`; pemilik repo tidak pull manual.
@@ -46,10 +46,9 @@ Foto disimpan di bucket `rembulan-foto`.
 | Notifikasi | belum seragam | `sonner` |
 | Ekspor | nota PNG | nota PNG + Cadangkan (JSON) + Ekspor Excel |
 | README | satu versi | log versi per rilis |
-| Berkas sisa | `tes.txt`, `rembulan-v1.0.0.zip` | dihapus |
 
 **Tahapan:**
-- [ ] **Tahap 1 · Kerangka (v1.4.0):** tambah dependensi `typescript`, `@types/react`, `@types/react-dom`, `zustand`, `sonner`; tambah `tsconfig.json` dengan `allowJs` supaya `.js` dan `.ts` bisa berdampingan; hapus `tes.txt` dan `rembulan-v1.0.0.zip`.
+- [x] **Tahap 1 · Kerangka (v1.4.0):** dependensi `typescript`, `@types/react`, `@types/react-dom`, `zustand`, `sonner` sudah ditambah; `tsconfig.json` dengan `allowJs` sudah ada (`.js` dan `.ts` bisa berdampingan); `tes.txt`, `rembulan-v1.0.0.zip`, dan `jsconfig.json` sudah dihapus. Selesai 2026-12-02 (Agen andin).
 - [ ] **Tahap 2 · Tipe dan lapisan data (v1.5.0):** tulis `tipe.ts`; pecah `utils.js` jadi modul `format.ts`, `rekap.ts`, `nota.ts`, dst; buat `src/store/` dengan zustand dan pindahkan akses Supabase dari halaman ke store. Modul baru langsung ditulis TypeScript.
 - [ ] **Tahap 3 · Konversi TypeScript (v1.6.0):** ubah komponen, halaman, `App`, `main` ke `.tsx`, ganti nama halaman jadi `*Page`, ubah `vite.config.js` jadi `.ts`. Cicil beberapa berkas per commit, catat berkas yang sudah dan belum di Jejak Agen.
 - [ ] **Tahap 4 · Halaman Pengaturan (v1.7.0):** kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema. Sekaligus menutup item "logo, nomor nota, ucapan" yang belum ada di Nota.
@@ -67,8 +66,12 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
-- **2026-12-02 · Agen andin**: menulis Rencana Migrasi skema ala Eatsago (bagian di atas). Hanya mengubah `README.md`, belum ada perubahan kode.
-  - Sisa: semua tahap, mulai dari Tahap 1. Kalau Agen andin tidak melanjutkan, agen berikutnya langsung ambil Tahap 1.
+- **2026-12-02 · Agen andin**: Tahap 1 Rencana Migrasi selesai (v1.4.0).
+  - Diubah: `package.json` (versi, dependensi baru), `src/lib/utils.js` (hanya `APP_VERSION`), `README.md`. Baru: `tsconfig.json`. Dihapus: `tes.txt`, `rembulan-v1.0.0.zip` (masih ada di riwayat git), `jsconfig.json`.
+  - Belum ada kode yang memakai `zustand` dan `sonner`; hanya dependensinya yang ditambah.
+  - Belum diuji build (tidak ada akses npm dari sini). Agen berikutnya: cek hasil GitHub Actions untuk commit Tahap 1 sebelum mulai; kalau gagal, perbaiki dulu.
+  - Sisa: Tahap 2 sampai 6. Agen berikutnya langsung ambil Tahap 2.
+- **2026-12-02 · Agen andin**: menulis Rencana Migrasi skema ala Eatsago (bagian di atas). Hanya mengubah `README.md`.
 - **2026-12-02 · Agen Gungsuju**: tema diganti ke soft minimalis seperti aplikasi Dhouse Digital (v1.3.0).
   - Tampilan: latar krem berserat halus, kartu gading dengan garis putus-putus di dalam, bayangan lembut, huruf Inter (serif Playfair dibuang), menu bawah dengan tab aktif timbul, lembar dari bawah dengan pegangan, tombol dan isian lebih bulat.
   - Laporan: grafik batang penjualan per hari (hari tertinggi berwarna terakota) dan daftar omzet per bunga dengan persen. Daftar "Bunga terlaris" dan "Per hari" yang lama diganti keduanya.
