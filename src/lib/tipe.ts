@@ -1,0 +1,110 @@
+/** Tipe data Rembulan. Bentuknya mengikuti tabel Supabase `rb_*`. */
+
+/** Kolom numeric dari Supabase bisa datang sebagai angka atau teks. */
+export type Uang = number | string;
+
+export type Metode = "tunai" | "transfer";
+
+/** Baris tabel `rb_bunga`. */
+export interface Bunga {
+  id: string;
+  nama: string;
+  harga: Uang;
+  keterangan: string | null;
+  foto_path: string | null;
+}
+
+/** Baris tabel `rb_penjualan_item`. */
+export interface PenjualanItem {
+  id: string;
+  nama_bunga: string;
+  jumlah: number;
+  harga: Uang;
+  subtotal: Uang;
+}
+
+/** Baris tabel `rb_penjualan` beserta item-nya. */
+export interface Penjualan {
+  id: string;
+  tanggal: string; // YYYY-MM-DD (WIB)
+  created_at: string;
+  pembeli: string | null;
+  metode: Metode;
+  total: Uang;
+  rb_penjualan_item: PenjualanItem[];
+}
+
+/** Bentuk ringkas penjualan yang dipakai Laporan. */
+export interface LaporanItem {
+  nama_bunga: string;
+  jumlah: number;
+  subtotal: Uang;
+}
+
+export interface LaporanRow {
+  id: string;
+  tanggal: string;
+  metode: Metode;
+  total: Uang;
+  rb_penjualan_item: LaporanItem[];
+}
+
+/** Item yang dikirim ke fungsi database `rb_simpan_penjualan`. */
+export interface ItemKeranjang {
+  bunga_id: string;
+  jumlah: number;
+}
+
+/** Masukan untuk menyimpan bunga (baru jika `id` kosong). */
+export interface InputBunga {
+  id?: string;
+  nama: string;
+  harga: number;
+  keterangan: string | null;
+  fotoLama: string | null;
+  fotoBaru: Blob | null;
+  hapusFoto: boolean;
+}
+
+/** Masukan untuk menyimpan satu penjualan. */
+export interface InputPenjualan {
+  pembeli: string;
+  metode: Metode;
+  items: ItemKeranjang[];
+}
+
+/** Penjualan dikelompokkan per tanggal (halaman Riwayat). */
+export interface KelompokTanggal {
+  tanggal: string;
+  daftar: Penjualan[];
+  total: number;
+}
+
+/** Hasil hitung Laporan. */
+export interface HariLaporan {
+  tanggal: string;
+  nota: number;
+  total: number;
+}
+
+export interface BungaLaporan {
+  nama: string;
+  jumlah: number;
+  total: number;
+}
+
+export interface Ringkasan {
+  omzet: number;
+  tunai: number;
+  transfer: number;
+  qty: number;
+  nota: number;
+  bunga: BungaLaporan[];
+  perHari: Record<string, HariLaporan>;
+}
+
+export interface Grafik {
+  deret: HariLaporan[];
+  maks: number;
+  hariTop: HariLaporan;
+}
