@@ -2,7 +2,8 @@ import { unduh } from "@/lib/ekspor";
 import { hariIni, tanggalPendek } from "@/lib/format";
 import { nomorNota } from "@/lib/nota";
 import { supabase } from "@/lib/supabase";
-import type { Bunga, Penjualan } from "@/lib/tipe";
+import { cariTema } from "@/lib/tema";
+import type { Bunga, Pengaturan, Penjualan } from "@/lib/tipe";
 import { buatXlsx } from "@/lib/xlsx";
 import { usePengaturan } from "@/store/pengaturan";
 
@@ -65,6 +66,103 @@ export async function cadangkan(): Promise<{ penjualan: number; bunga: number }>
     `Cadangan-Rembulan-${hariIni()}.json`
   );
   return { penjualan: penjualan.length, bunga: bunga.length };
+}
+
+/** Isi berkas cadangan yang dibuat oleh `cadangkan()`. */
+export interface IsiCadangan {
+  aplikasi: string;
+  dibuat?: string;
+  pengaturan?: Partial<Pengaturan> | null;
+  bunga: Bunga[];
+  penjualan: Penjualan[];
+}
+
+/** Baca dan periksa berkas cadangan. Melempar Error berpesan jelas kalau berkasnya tidak cocok. */
+export async function bacaCadangan(berkas: File): Promise<IsiCadangan> {
+  let data: unknown;
+  try {
+    data = JSON.parse(await berkas.text());
+  } catch {
+    throw new Error("Berkas ini bukan JSON yang valid.");
+  }
+  const d = data as Partial<IsiCadangan> | null;
+  if (!d || typeof d !== "object" || d.aplikasi !== "Rembulan" || !Array.isArray(d.bunga) || !Array.isArray(d.penjualan)) {
+    throw new Error("Berkas ini bukan cadangan Rembulan.");
+  }
+  const bungaOk = d.bunga.every((b) => b && typeof b.id === "string" && typeof b.nama === "string");
+  const penjualanOk = d.penjualan.every(
+    (p) => p && typeof p.id === "string" && typeof p.tanggal === "string" && Array.isArray(p.rb_penjualan_item)
+  );
+  if (!bungaOk || !penjualanOk) {
+    throw new Error("Isi cadangan rusak atau tidak lengkap.");
+  }
+  return d as IsiCadangan;
+}
+
+function potong<T>(daftar: T[], ukuran: number): T[][] {
+  const hasil: T[][] = [];
+  for (let i = 0; i < daftar.length; i += ukuran) hasil.push(daftar.slice(i, i + ukuran));
+  return hasil;
+}
+
+export interface HasilPulih {
+  bungaBaru: number;
+  penjualanBaru: number;
+  pengaturan: boolean;
+}
+
+/**
+ * Pulihkan data dari cadangan. Sifatnya menambah saja: baris yang `id`-nya sudah ada di database
+ * dilewati (tidak ditimpa), dan tidak ada yang dihapus. Aman dijalankan berulang kali.
+ *
+ * Penjualan dimasukkan per kelompok beserta item-nya. Kalau item satu kelompok gagal masuk,
+ * penjualan baru di kelompok itu dibatalkan supaya tidak ada nota tanpa isi.
+ * Pengaturan (kepala nota dan tema) di perangkat ini diganti sesuai cadangan.
+ */
+export async function pulihkan(isi: IsiCadangan): Promise<HasilPulih> {
+  const opsi = { onConflict: "id", ignoreDuplicates: true } as const;
+
+  // 1. Katalog bunga
+  let bungaBaru = 0;
+  for (const bagian of potong(isi.bunga, 200)) {
+    const { data, error } = await supabase.from("rb_bunga").upsert(bagian, opsi).select("id");
+    if (error) throw error;
+    bungaBaru += (data ?? []).length;
+  }
+
+  // 2. Penjualan beserta item-nya
+  let penjualanBaru = 0;
+  for (const bagian of potong(isi.penjualan, 100)) {
+    const header = bagian.map(({ rb_penjualan_item: _item, ...sisa }) => sisa);
+    const { data, error } = await supabase.from("rb_penjualan").upsert(header, opsi).select("id");
+    if (error) throw error;
+    const idBaru = ((data ?? []) as { id: string }[]).map((r) => r.id);
+
+    const item = bagian.flatMap((p) => p.rb_penjualan_item ?? []);
+    if (item.length > 0) {
+      const { error: galatItem } = await supabase.from("rb_penjualan_item").upsert(item, opsi);
+      if (galatItem) {
+        if (idBaru.length > 0) await supabase.from("rb_penjualan").delete().in("id", idBaru);
+        throw galatItem;
+      }
+    }
+    penjualanBaru += idBaru.length;
+  }
+
+  // 3. Pengaturan di perangkat ini
+  let pengaturan = false;
+  const p = isi.pengaturan;
+  if (p && typeof p === "object") {
+    const bagian: Partial<Pengaturan> = {};
+    if (typeof p.namaUsaha === "string") bagian.namaUsaha = p.namaUsaha;
+    if (typeof p.alamat === "string") bagian.alamat = p.alamat;
+    if (typeof p.ucapan === "string") bagian.ucapan = p.ucapan;
+    if (typeof p.logo === "string" || p.logo === null) bagian.logo = p.logo;
+    if (p.tema) bagian.tema = cariTema(p.tema).id;
+    if (Object.keys(bagian).length > 0) pengaturan = usePengaturan.getState().simpan(bagian);
+  }
+
+  return { bungaBaru, penjualanBaru, pengaturan };
 }
 
 /** Unduh rekap penjualan sebagai Excel: lembar Rincian (satu baris per bunga) dan lembar Nota (satu baris per penjualan). */
