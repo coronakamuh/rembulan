@@ -22,6 +22,42 @@ npm run dev
 Tabel di Supabase memakai awalan `rb_`: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`.
 Foto disimpan di bucket `rembulan-foto`.
 
+## Rencana Migrasi: skema Rembulan seperti Eatsago
+**Status: sedang berjalan, dikerjakan bertahap.** Dimulai 2026-12-02 oleh Agen andin atas permintaan pemilik repo.
+
+**Tujuan:** struktur dan cara kerja kode Rembulan disamakan dengan repo `eatsago` (acuan: https://github.com/coronakamuh/eatsago). "Skema" di sini artinya struktur kode (TypeScript, store, modul `lib` terpisah, halaman, pengaturan, cadangan/ekspor), **bukan tampilan**. Tema soft minimalis v1.3.0 dan tabel Supabase `rb_*` tetap seperti sekarang.
+
+**Aturan migrasi (wajib untuk semua agen):**
+1. Kerjakan tahap berurutan. Jangan lompat tahap, jangan mulai ulang dari awal.
+2. **Kalau agen sebelumnya berhenti di tengah jalan, agen berikutnya WAJIB meneruskan** dari tahap pertama yang belum bercentang, setelah membaca catatan "Sisa" di Jejak Agen paling atas.
+3. Setiap tahap diakhiri dengan aplikasi yang masih bisa dibuild. Naikkan versi minor di `package.json` dan judul README tiap tahap selesai.
+4. Jangan ubah struktur tabel Supabase tanpa izin pemilik repo.
+5. Setelah menyelesaikan satu langkah, centang di daftar bawah dan tulis jejak di bagian Jejak Agen (apa yang selesai, apa yang tersisa).
+6. Semua pekerjaan langsung di-push ke `main`; pemilik repo tidak pull manual.
+
+**Perbedaan sekarang (Rembulan) dan target (Eatsago):**
+| Hal | Rembulan sekarang | Target (seperti Eatsago) |
+|---|---|---|
+| Bahasa | JavaScript (`.jsx`, `.js`) | TypeScript (`.tsx`, `.ts`), `tsconfig.json`, `vite.config.ts` |
+| Data | diambil langsung di halaman | `src/store/` (zustand): `bunga.ts`, `penjualan.ts`, `pengaturan.ts` |
+| Fungsi bantu | satu berkas `lib/utils.js` | modul terpisah di `src/lib/`: `tipe.ts`, `format.ts`, `rekap.ts`, `nota.ts`, `tema.ts`, `ekspor.ts`, `cadangan.ts`, `supabase.ts`, `utils.ts` |
+| Halaman | `Jual.jsx`, `Katalog.jsx`, `Riwayat.jsx`, `Laporan.jsx`, `Login.jsx` | `JualPage.tsx`, `KatalogPage.tsx`, `RiwayatPage.tsx`, `LaporanPage.tsx`, `LoginPage.tsx`, ditambah `PengaturanPage.tsx` |
+| Pengaturan | belum ada | halaman Pengaturan: kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema |
+| Notifikasi | belum seragam | `sonner` |
+| Ekspor | nota PNG | nota PNG + Cadangkan (JSON) + Ekspor Excel |
+| README | satu versi | log versi per rilis |
+| Berkas sisa | `tes.txt`, `rembulan-v1.0.0.zip` | dihapus |
+
+**Tahapan:**
+- [ ] **Tahap 1 · Kerangka (v1.4.0):** tambah dependensi `typescript`, `@types/react`, `@types/react-dom`, `zustand`, `sonner`; tambah `tsconfig.json` dengan `allowJs` supaya `.js` dan `.ts` bisa berdampingan; hapus `tes.txt` dan `rembulan-v1.0.0.zip`.
+- [ ] **Tahap 2 · Tipe dan lapisan data (v1.5.0):** tulis `tipe.ts`; pecah `utils.js` jadi modul `format.ts`, `rekap.ts`, `nota.ts`, dst; buat `src/store/` dengan zustand dan pindahkan akses Supabase dari halaman ke store. Modul baru langsung ditulis TypeScript.
+- [ ] **Tahap 3 · Konversi TypeScript (v1.6.0):** ubah komponen, halaman, `App`, `main` ke `.tsx`, ganti nama halaman jadi `*Page`, ubah `vite.config.js` jadi `.ts`. Cicil beberapa berkas per commit, catat berkas yang sudah dan belum di Jejak Agen.
+- [ ] **Tahap 4 · Halaman Pengaturan (v1.7.0):** kepala nota (nama usaha, alamat, ucapan, logo) dan pilihan tema. Sekaligus menutup item "logo, nomor nota, ucapan" yang belum ada di Nota.
+- [ ] **Tahap 5 · Cadangkan dan Ekspor Excel (v1.8.0):** `cadangan.ts`, `xlsx.ts`, tombol di Pengaturan, mengacu ke `eatsago/src/lib`.
+- [ ] **Tahap 6 · Penutup (v1.9.0):** notifikasi `sonner` di semua aksi, rapikan README jadi log versi seperti Eatsago, uji build penuh dan uji di HP.
+
+**Belum diputuskan (tanya pemilik repo sebelum mengerjakan):** Eatsago punya Kunci PIN. Rembulan sudah punya login Supabase, jadi PIN tidak dipasang kecuali pemilik repo memintanya.
+
 ## Jejak Agen
 Beberapa agen mengerjakan repo ini. Semua commit tercatat atas akun `coronakamuh`, jadi nama agen tidak terlihat di riwayat GitHub.
 
@@ -31,6 +67,8 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-02 · Agen andin**: menulis Rencana Migrasi skema ala Eatsago (bagian di atas). Hanya mengubah `README.md`, belum ada perubahan kode.
+  - Sisa: semua tahap, mulai dari Tahap 1. Kalau Agen andin tidak melanjutkan, agen berikutnya langsung ambil Tahap 1.
 - **2026-12-02 · Agen Gungsuju**: tema diganti ke soft minimalis seperti aplikasi Dhouse Digital (v1.3.0).
   - Tampilan: latar krem berserat halus, kartu gading dengan garis putus-putus di dalam, bayangan lembut, huruf Inter (serif Playfair dibuang), menu bawah dengan tab aktif timbul, lembar dari bawah dengan pegangan, tombol dan isian lebih bulat.
   - Laporan: grafik batang penjualan per hari (hari tertinggi berwarna terakota) dan daftar omzet per bunga dengan persen. Daftar "Bunga terlaris" dan "Per hari" yang lama diganti keduanya.
