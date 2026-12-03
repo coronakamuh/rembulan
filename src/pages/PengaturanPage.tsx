@@ -152,7 +152,7 @@ export default function PengaturanPage() {
       <section className="sk-card space-y-4 p-4">
         <div>
           <h3 className="text-base font-bold text-ink-900">Kepala nota</h3>
-          <p className="mt-0.5 text-[13px] text-ink-700">Tampil di nota struk. Disimpan di perangkat ini saja.</p>
+          <p className="mt-0.5 text-[13px] text-ink-700">Tampil di nota struk. Tersimpan di akun, sama di semua perangkat.</p>
         </div>
 
         <div>
@@ -311,7 +311,7 @@ export default function PengaturanPage() {
           pulih
             ? `${pulih.nama} berisi ${pulih.isi.penjualan.length} penjualan dan ${pulih.isi.bunga.length} bunga. ` +
               "Data yang sudah ada tidak dihapus dan tidak ditimpa; hanya yang belum ada yang ditambahkan. " +
-              "Kepala nota, logo, dan tema di perangkat ini diganti sesuai cadangan."
+              "Kepala nota, logo, dan tema diganti sesuai cadangan."
             : ""
         }
         labelYa="Ya, pulihkan"
