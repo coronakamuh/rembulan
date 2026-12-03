@@ -68,10 +68,11 @@ export interface InputBunga {
   hapusFoto: boolean;
 }
 
-/** Satu bouquet dalam pesanan (bebas, tidak harus ada di katalog). */
+/** Satu bouquet dalam pesanan (bebas, tidak harus ada di katalog). `harga` per satuan; subtotal = harga x jumlah. */
 export interface InputBouquet {
   nama: string;
   harga: number;
+  jumlah: number;
   catatan: string | null;
 }
 
