@@ -1,41 +1,21 @@
 import { useState } from "react";
 import { Banknote, Landmark, Loader2, Minus, Phone, Plus, ReceiptText, Trash2, User, X } from "lucide-react";
 import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
+import { useKeyboardTerbuka } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
-import type { Metode, Penjualan } from "@/lib/tipe";
+import type { Penjualan } from "@/lib/tipe";
 import { usePenjualan } from "@/store/penjualan";
+import { MAKS_JUMLAH, kunciBaru, usePesanan, type Bouquet } from "@/store/pesanan";
 import { Button } from "@/components/ui/button";
-import { JudulHalaman } from "@/components/common";
+import { JudulHalaman, Konfirmasi } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
 const MAKS_CATATAN = 200;
-const MAKS_JUMLAH = 99;
 
 /** Isian tanpa kotak tebal: latar krem lembut, tanpa garis. Label diganti placeholder dan aria-label. */
 const ISIAN =
   "w-full rounded-xl bg-cream-100 px-3 py-3 text-ink-900 outline-none placeholder:text-ink-700/50 focus:ring-2 focus:ring-gold-400/60";
-
-/** Satu bouquet yang sudah masuk ke pesanan. Harga disimpan sebagai teks berformat titik ("12.500"). */
-interface Bouquet {
-  kunci: number;
-  nama: string;
-  harga: string;
-  catatan: string;
-  jumlah: number;
-}
-
-/** Isian bouquet yang sedang dikerjakan di layar. */
-interface Draf {
-  nama: string;
-  harga: string;
-  catatan: string;
-  jumlah: number;
-}
-
-const drafKosong = (): Draf => ({ nama: "", harga: "", catatan: "", jumlah: 1 });
-
-let urutKunci = 0;
 
 const subtotal = (b: { harga: string; jumlah: number }) => bacaAngka(b.harga) * b.jumlah;
 
@@ -51,16 +31,23 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const toast = useToast();
   const simpanPenjualan = usePenjualan((s) => s.simpan);
   const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
-  const [daftar, setDaftar] = useState<Bouquet[]>([]);
-  const [draf, setDraf] = useState<Draf>(drafKosong);
-  /** Kunci bouquet yang sedang diubah; `null` = sedang mengisi bouquet baru. */
-  const [sedangUbah, setSedangUbah] = useState<number | null>(null);
-  /** Kolom catatan disembunyikan dulu; terbuka saat tombol "+ Catatan" diketuk atau catatan sudah terisi. */
-  const [bukaCatatan, setBukaCatatan] = useState(false);
-  const [pembeli, setPembeli] = useState("");
-  const [noHp, setNoHp] = useState("");
-  const [metode, setMetode] = useState<Metode>("tunai");
+
+  // Pesanan yang sedang dicatat disimpan di store, jadi tidak hilang saat pindah tab
+  const daftar = usePesanan((s) => s.daftar);
+  const draf = usePesanan((s) => s.draf);
+  const sedangUbah = usePesanan((s) => s.sedangUbah);
+  const bukaCatatan = usePesanan((s) => s.bukaCatatan);
+  const pembeli = usePesanan((s) => s.pembeli);
+  const noHp = usePesanan((s) => s.noHp);
+  const metode = usePesanan((s) => s.metode);
+  const ubah = usePesanan((s) => s.ubah);
+  const ubahDraf = usePesanan((s) => s.ubahDraf);
+  const kosongkanForm = usePesanan((s) => s.kosongkanForm);
+  const resetPesanan = usePesanan((s) => s.reset);
+
+  const keyboardTerbuka = useKeyboardTerbuka();
   const [menyimpan, setMenyimpan] = useState(false);
+  const [konfirmKosong, setKonfirmKosong] = useState(false);
   /** Penjualan yang baru disimpan di halaman ini, supaya notanya bisa langsung dibuka. */
   const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
@@ -75,20 +62,12 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   }
 
   // Pratinjau total: isian layar yang sudah lengkap ikut dihitung
-  const pratinjau = drafValid ? gabung(sedangUbah ?? -1) : daftar;
+  const pratinjau = drafValid ? gabung(sedangUbah ?? kunciBaru(daftar)) : daftar;
   const total = pratinjau.reduce((t, b) => t + subtotal(b), 0);
   const jumlahBouquet = pratinjau.reduce((n, b) => n + b.jumlah, 0);
 
-  function ubahDraf(bagian: Partial<Draf>) {
-    setDraf((d) => ({ ...d, ...bagian }));
-  }
   function ubahJumlah(delta: number) {
-    setDraf((d) => ({ ...d, jumlah: Math.min(MAKS_JUMLAH, Math.max(1, d.jumlah + delta)) }));
-  }
-  function kosongkanForm() {
-    setDraf(drafKosong());
-    setSedangUbah(null);
-    setBukaCatatan(false);
+    ubahDraf({ jumlah: Math.min(MAKS_JUMLAH, Math.max(1, draf.jumlah + delta)) });
   }
 
   function masukkan() {
@@ -96,7 +75,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       toast("Isi nama dan harga bouquet", "gagal");
       return;
     }
-    setDaftar(gabung(sedangUbah ?? ++urutKunci));
+    ubah({ daftar: gabung(sedangUbah ?? kunciBaru(daftar)) });
     kosongkanForm();
   }
 
@@ -105,14 +84,16 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       toast("Masukkan bouquet yang sedang diisi dulu", "gagal");
       return;
     }
-    setDraf({ nama: b.nama, harga: b.harga, catatan: b.catatan, jumlah: b.jumlah });
-    setSedangUbah(b.kunci);
-    setBukaCatatan(b.catatan !== "");
+    ubah({
+      draf: { nama: b.nama, harga: b.harga, catatan: b.catatan, jumlah: b.jumlah },
+      sedangUbah: b.kunci,
+      bukaCatatan: b.catatan !== "",
+    });
   }
 
   function hapusItem() {
     if (sedangUbah === null) return;
-    setDaftar((d) => d.filter((b) => b.kunci !== sedangUbah));
+    ubah({ daftar: daftar.filter((b) => b.kunci !== sedangUbah) });
     kosongkanForm();
   }
 
@@ -125,7 +106,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         toast("Lengkapi nama dan harga bouquet, atau kosongkan form", "gagal");
         return;
       }
-      akhir = gabung(sedangUbah ?? ++urutKunci);
+      akhir = gabung(sedangUbah ?? kunciBaru(daftar));
     }
     if (akhir.length === 0) {
       toast("Masukkan minimal satu bouquet", "gagal");
@@ -152,17 +133,14 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         })),
       });
     } catch {
+      // Pesanan tetap ada di layar supaya bisa dicoba simpan lagi
       setMenyimpan(false);
       toast("Gagal menyimpan penjualan. Coba lagi.", "gagal");
       return;
     }
     setMenyimpan(false);
     toast(`Penjualan ${rupiah(totalSimpan)} tersimpan`);
-    setDaftar([]);
-    kosongkanForm();
-    setPembeli("");
-    setNoHp("");
-    setMetode("tunai");
+    resetPesanan();
     setTerakhir(null);
     onTersimpan?.();
 
@@ -175,7 +153,20 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
 
   return (
     <div className="pb-28">
-      <JudulHalaman judul="Catat Penjualan" />
+      <JudulHalaman
+        judul="Catat Penjualan"
+        aksi={
+          daftar.length > 0 || drafTerisi ? (
+            <button
+              type="button"
+              onClick={() => setKonfirmKosong(true)}
+              className="text-xs font-semibold text-ink-700 underline underline-offset-2"
+            >
+              Kosongkan
+            </button>
+          ) : undefined
+        }
+      />
 
       {terakhir && (
         <div className="sk-card rb-pop mb-4 flex items-center gap-3 p-3">
@@ -274,7 +265,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         ) : (
           <button
             type="button"
-            onClick={() => setBukaCatatan(true)}
+            onClick={() => ubah({ bukaCatatan: true })}
             className="inline-flex items-center gap-1 text-xs font-semibold text-gold-600"
           >
             <Plus className="h-3.5 w-3.5" /> Catatan
@@ -332,7 +323,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               placeholder="Nama pembeli"
               className={cn(ISIAN, "pl-9")}
               value={pembeli}
-              onChange={(e) => setPembeli(e.target.value)}
+              onChange={(e) => ubah({ pembeli: e.target.value })}
             />
           </div>
           <div className="relative">
@@ -345,7 +336,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               placeholder="No. HP"
               className={cn(ISIAN, "pl-9")}
               value={noHp}
-              onChange={(e) => setNoHp(e.target.value.replace(/[^\d+\s-]/g, ""))}
+              onChange={(e) => ubah({ noHp: e.target.value.replace(/[^\d+\s-]/g, "") })}
             />
           </div>
         </div>
@@ -359,7 +350,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               aria-checked={metode === "tunai"}
               data-active={metode === "tunai"}
               className="sk-seg-item flex items-center justify-center gap-1.5"
-              onClick={() => setMetode("tunai")}
+              onClick={() => ubah({ metode: "tunai" })}
             >
               <Banknote className="h-4 w-4" /> Tunai
             </button>
@@ -369,7 +360,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               aria-checked={metode === "transfer"}
               data-active={metode === "transfer"}
               className="sk-seg-item flex items-center justify-center gap-1.5"
-              onClick={() => setMetode("transfer")}
+              onClick={() => ubah({ metode: "transfer" })}
             >
               <Landmark className="h-4 w-4" /> Transfer
             </button>
@@ -377,21 +368,35 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </div>
       </div>
 
-      {/* Bar ringkas: total besar dan tombol Simpan. Hanya kartu ini yang memakai garis jahitan. */}
-      <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
-        <div className="sk-card flex items-center justify-between gap-3 p-3">
-          <div className="pl-1">
-            <p className="text-xs font-semibold text-ink-700">{jumlahBouquet} bouquet</p>
-            <p className="font-display text-2xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
+      {/* Bar ringkas: total besar dan tombol Simpan. Disembunyikan saat keyboard terbuka supaya tidak menutupi isian. */}
+      {!keyboardTerbuka && (
+        <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
+          <div className="sk-card flex items-center justify-between gap-3 p-3">
+            <div className="pl-1">
+              <p className="text-xs font-semibold text-ink-700">{jumlahBouquet} bouquet</p>
+              <p className="font-display text-2xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
+            </div>
+            <Button onClick={simpan} disabled={menyimpan || (daftar.length === 0 && !drafValid)}>
+              {menyimpan && <Loader2 className="h-4 w-4 animate-spin" />}
+              Simpan
+            </Button>
           </div>
-          <Button onClick={simpan} disabled={menyimpan || (daftar.length === 0 && !drafValid)}>
-            {menyimpan && <Loader2 className="h-4 w-4 animate-spin" />}
-            Simpan
-          </Button>
         </div>
-      </div>
+      )}
 
       <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
+
+      <Konfirmasi
+        buka={konfirmKosong}
+        onTutup={() => setKonfirmKosong(false)}
+        judul="Kosongkan pesanan?"
+        teks="Semua bouquet dan isian pembeli di layar ini dihapus. Penjualan yang sudah tersimpan tidak terpengaruh."
+        labelYa="Ya, kosongkan"
+        onYa={() => {
+          resetPesanan();
+          setKonfirmKosong(false);
+        }}
+      />
     </div>
   );
 }
