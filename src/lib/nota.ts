@@ -1,3 +1,4 @@
+import { LOGO_BAWAAN } from "@/lib/logo";
 import type { Pengaturan, Penjualan } from "@/lib/tipe";
 
 /** Nama cadangan kalau kolom nama usaha dikosongkan di Pengaturan. */
@@ -13,6 +14,15 @@ export function nomorNota(p: Pick<Penjualan, "id" | "tanggal">): string {
   return `RB-${tgl}-${kode}`;
 }
 
+/**
+ * Logo yang dipakai di kepala aplikasi dan nota: logo kustom dari Pengaturan kalau ada, kalau tidak
+ * logo bawaan. Logo kustom lama berformat JPEG (berlatar gelap atau putih, tersimpan sebelum v1.12.1)
+ * diabaikan supaya tidak muncul sebagai kotak; logo kustom baru berformat PNG.
+ */
+export function logoDipakai(logo: string | null): string {
+  return logo && !logo.startsWith("data:image/jpeg") ? logo : LOGO_BAWAAN;
+}
+
 /** Isi kepala dan kaki nota yang sudah dirapikan, siap ditampilkan. */
 export interface KepalaNota {
   nama: string;
@@ -26,7 +36,7 @@ export function kepalaNota(p: Pengaturan): KepalaNota {
     nama: (p.namaUsaha.trim() || NAMA_CADANGAN).toUpperCase(),
     alamat: p.alamat.trim(),
     ucapan: p.ucapan.trim(),
-    logo: p.logo,
+    logo: logoDipakai(p.logo),
   };
 }
 

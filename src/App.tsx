@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { logoDipakai } from "@/lib/nota";
 import { APP_NAME, APP_VERSION } from "@/lib/utils";
 import { usePengaturan } from "@/store/pengaturan";
 import { Button } from "@/components/ui/button";
@@ -112,13 +113,22 @@ function TidakDiizinkan({ email }: { email?: string }) {
 }
 
 /**
- * Logo di kepala: memakai logo yang sudah diatur di Pengaturan; kalau belum ada, ikon bulan.
- * Logo disimpan sebagai PNG transparan, jadi tampil langsung di atas kepala tanpa kotak atau bingkai.
+ * Logo di kepala: logo kustom dari Pengaturan kalau ada, kalau tidak logo bawaan (`logo.png` di repo).
+ * Logo berupa PNG transparan, jadi tampil langsung di kepala tanpa kotak atau bingkai.
+ * Kalau gambarnya gagal dimuat, tampil ikon bulan.
  */
 function LogoMerek() {
   const logo = usePengaturan((s) => s.pengaturan.logo);
-  if (logo) {
-    return <img src={logo} alt="" className="h-12 w-auto max-w-[112px] shrink-0 object-contain" />;
+  const [gagal, setGagal] = useState(false);
+  if (!gagal) {
+    return (
+      <img
+        src={logoDipakai(logo)}
+        alt=""
+        onError={() => setGagal(true)}
+        className="h-12 w-auto max-w-[112px] shrink-0 object-contain"
+      />
+    );
   }
   return (
     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
