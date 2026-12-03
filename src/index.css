@@ -5,7 +5,7 @@
 /*
   Rembulan v1.3.0 — tampilan soft minimalis.
   Latar krem berserat halus, kartu putih gading dengan bayangan lembut,
-  garis putus-putus tipis di dalam kartu besar, emas hanya sebagai aksen.
+  garis putus-putus tipis (jahitan halus) di dalam setiap kartu, emas hanya sebagai aksen.
   Nama kelas sk-* dipertahankan supaya semua halaman tetap memakai satu sumber gaya.
 */
 
@@ -87,7 +87,8 @@ select {
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
-  /* Garis putus-putus di dalam kartu besar */
+  /* Garis putus-putus (jahitan halus) di dalam setiap kartu. `.sk-dash` dipertahankan untuk kode lama. */
+  .sk-card::after,
   .sk-dash::after {
     content: "";
     position: absolute;
