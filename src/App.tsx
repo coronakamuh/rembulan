@@ -168,9 +168,10 @@ function Beranda() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
       <header
-        className="sk-header sticky top-0 z-30 px-4 pb-3"
-        // Jarak atas 12px ditambah area aman layar (takik). Kelas pt-safe tidak dipakai di sini karena menimpa pt-3.
-        style={{ paddingTop: "calc(max(env(safe-area-inset-top), 0px) + 12px)" }}
+        className="sk-header sticky top-0 z-30 px-4 pb-4"
+        // Jarak atas 20px ditambah area aman layar (takik), supaya logo tidak mepet tepi atas.
+        // Kelas pt-safe tidak dipakai di sini karena menimpa padding atas.
+        style={{ paddingTop: "calc(max(env(safe-area-inset-top), 0px) + 20px)" }}
       >
         <div className="flex items-center gap-3">
           <LogoMerek />
@@ -190,7 +191,7 @@ function Beranda() {
             <Settings className="h-5 w-5" />
           </Button>
         </div>
-        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true" />
+        <div className="mt-4 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true" />
       </header>
 
       <main className="flex-1 px-4 pb-32 pt-5">
