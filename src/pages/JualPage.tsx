@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { Banknote, ChevronRight, Landmark, Loader2, Minus, Plus, ReceiptText, ShoppingBag, Trash2, X } from "lucide-react";
+import { Banknote, Landmark, Loader2, Minus, Phone, Plus, ReceiptText, Trash2, User, X } from "lucide-react";
 import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Metode, Penjualan } from "@/lib/tipe";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { JudulHalaman } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
 const MAKS_CATATAN = 200;
 const MAKS_JUMLAH = 99;
+
+/** Isian tanpa kotak tebal: latar krem lembut, tanpa garis. Label diganti placeholder dan aria-label. */
+const ISIAN =
+  "w-full rounded-xl bg-cream-100 px-3 py-3 text-ink-900 outline-none placeholder:text-ink-700/50 focus:ring-2 focus:ring-gold-400/60";
 
 /** Satu bouquet yang sudah masuk ke pesanan. Harga disimpan sebagai teks berformat titik ("12.500"). */
 interface Bouquet {
@@ -53,11 +55,12 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const [draf, setDraf] = useState<Draf>(drafKosong);
   /** Kunci bouquet yang sedang diubah; `null` = sedang mengisi bouquet baru. */
   const [sedangUbah, setSedangUbah] = useState<number | null>(null);
+  /** Kolom catatan disembunyikan dulu; terbuka saat tombol "+ Catatan" diketuk atau catatan sudah terisi. */
+  const [bukaCatatan, setBukaCatatan] = useState(false);
   const [pembeli, setPembeli] = useState("");
   const [noHp, setNoHp] = useState("");
   const [metode, setMetode] = useState<Metode>("tunai");
   const [menyimpan, setMenyimpan] = useState(false);
-  const [bukaBayar, setBukaBayar] = useState(false);
   /** Penjualan yang baru disimpan di halaman ini, supaya notanya bisa langsung dibuka. */
   const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
@@ -85,6 +88,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   function kosongkanForm() {
     setDraf(drafKosong());
     setSedangUbah(null);
+    setBukaCatatan(false);
   }
 
   function masukkan() {
@@ -103,6 +107,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     }
     setDraf({ nama: b.nama, harga: b.harga, catatan: b.catatan, jumlah: b.jumlah });
     setSedangUbah(b.kunci);
+    setBukaCatatan(b.catatan !== "");
   }
 
   function hapusItem() {
@@ -111,7 +116,9 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     kosongkanForm();
   }
 
-  function lanjut() {
+  /** Simpan langsung: isian layar yang lengkap ikut masuk, lalu pesanan dikirim. */
+  async function simpan() {
+    if (menyimpan) return;
     let akhir = daftar;
     if (drafTerisi) {
       if (!drafValid) {
@@ -124,24 +131,20 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       toast("Masukkan minimal satu bouquet", "gagal");
       return;
     }
-    setDaftar(akhir);
-    kosongkanForm();
-    setBukaBayar(true);
-  }
-
-  async function simpan() {
-    if (!hpValid(rapikanHp(noHp))) {
+    const hp = rapikanHp(noHp);
+    if (!hpValid(hp)) {
       toast("No. HP tidak valid (9 sampai 15 angka)", "gagal");
       return;
     }
-    const totalSimpan = daftar.reduce((t, b) => t + subtotal(b), 0);
+
+    const totalSimpan = akhir.reduce((t, b) => t + subtotal(b), 0);
     setMenyimpan(true);
     try {
       await simpanPenjualan({
         pembeli: pembeli.trim(),
-        noHp: rapikanHp(noHp),
+        noHp: hp,
         metode,
-        items: daftar.map((b) => ({
+        items: akhir.map((b) => ({
           nama: b.nama.trim(),
           harga: bacaAngka(b.harga),
           jumlah: b.jumlah,
@@ -155,7 +158,6 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     }
     setMenyimpan(false);
     toast(`Penjualan ${rupiah(totalSimpan)} tersimpan`);
-    setBukaBayar(false);
     setDaftar([]);
     kosongkanForm();
     setPembeli("");
@@ -204,9 +206,10 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               role="listitem"
               onClick={() => bukaItem(b)}
               aria-pressed={sedangUbah === b.kunci}
-              className={`sk-card shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-bold text-ink-900 ${
-                sedangUbah === b.kunci ? "ring-2 ring-gold-400" : ""
-              }`}
+              className={cn(
+                "sk-card shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-bold text-ink-900 after:hidden",
+                sedangUbah === b.kunci && "ring-2 ring-gold-400"
+              )}
             >
               {b.nama} × {b.jumlah}
             </button>
@@ -214,55 +217,71 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </div>
       )}
 
-      <div className="sk-card space-y-4 p-4">
+      {/* Satu kartu untuk bouquet yang sedang diisi, tanpa garis jahitan supaya tidak ramai */}
+      <div className="sk-card space-y-3 p-4 after:hidden">
         <div className="flex items-center justify-between">
-          <p className="font-display text-lg font-bold text-ink-900">
+          <p className="text-sm font-bold text-ink-900">
             {sedangUbah !== null ? "Ubah bouquet" : `Bouquet ke-${daftar.length + 1}`}
           </p>
           {sedangUbah !== null && (
-            <Button variant="ghost" size="sm" onClick={kosongkanForm}>
+            <button type="button" onClick={kosongkanForm} className="text-xs font-semibold text-ink-700">
               Batal
-            </Button>
+            </button>
           )}
         </div>
 
-        <div>
-          <Label htmlFor="nama-bouquet">Nama bouquet</Label>
-          <Input
-            id="nama-bouquet"
-            placeholder="Contoh: Bouquet mawar merah"
+        <div className="flex items-center gap-2">
+          <input
+            aria-label="Nama bouquet"
+            placeholder="Nama bunga"
+            className={cn(ISIAN, "min-w-0 flex-1")}
             value={draf.nama}
             onChange={(e) => ubahDraf({ nama: e.target.value })}
           />
-        </div>
-        <div>
-          <Label htmlFor="harga-bouquet">Harga satuan (Rp)</Label>
-          <Input
-            id="harga-bouquet"
-            inputMode="numeric"
-            placeholder="0"
-            value={draf.harga}
-            onChange={(e) => ubahDraf({ harga: formatTitik(e.target.value) })}
-          />
-        </div>
-        <div>
-          <div className="flex items-baseline justify-between">
-            <Label htmlFor="catatan-bouquet">Catatan</Label>
-            <span className="text-[11px] font-medium text-ink-700/70">
-              {draf.catatan.length}/{MAKS_CATATAN}
+          <div className="relative w-32 shrink-0">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
+              Rp
             </span>
+            <input
+              aria-label="Harga satuan"
+              inputMode="numeric"
+              placeholder="0"
+              className={cn(ISIAN, "pl-9 text-right")}
+              value={draf.harga}
+              onChange={(e) => ubahDraf({ harga: formatTitik(e.target.value) })}
+            />
           </div>
-          <Textarea
-            id="catatan-bouquet"
-            rows={2}
-            maxLength={MAKS_CATATAN}
-            placeholder="Opsional"
-            value={draf.catatan}
-            onChange={(e) => ubahDraf({ catatan: e.target.value.slice(0, MAKS_CATATAN) })}
-          />
         </div>
 
-        <div className="flex items-center justify-between border-t border-cream-300 pt-4">
+        {bukaCatatan || draf.catatan !== "" ? (
+          <div>
+            <textarea
+              aria-label="Catatan"
+              autoFocus={bukaCatatan && draf.catatan === ""}
+              rows={2}
+              maxLength={MAKS_CATATAN}
+              placeholder="Catatan"
+              className={cn(ISIAN, "resize-none")}
+              value={draf.catatan}
+              onChange={(e) => ubahDraf({ catatan: e.target.value.slice(0, MAKS_CATATAN) })}
+            />
+            {draf.catatan.length > 0 && (
+              <p className="mt-1 text-right text-[11px] font-medium text-ink-700/70">
+                {draf.catatan.length}/{MAKS_CATATAN}
+              </p>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setBukaCatatan(true)}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-gold-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Catatan
+          </button>
+        )}
+
+        <div className="flex items-center justify-between border-t border-cream-300/70 pt-3">
           <div>
             <p className="text-sm font-semibold text-ink-700">Jumlah</p>
             {drafValid && <p className="text-sm font-extrabold text-gold-600">{rupiah(subtotal(draf))}</p>}
@@ -271,24 +290,24 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
             <Button
               variant="cream"
               size="icon"
-              className="h-12 w-12 rounded-full"
+              className="h-10 w-10 rounded-full"
               onClick={() => ubahJumlah(-1)}
               disabled={draf.jumlah <= 1}
               aria-label="Kurangi jumlah"
             >
-              <Minus className="h-5 w-5" />
+              <Minus className="h-4 w-4" />
             </Button>
-            <span className="w-10 text-center font-display text-2xl font-bold text-ink-900" aria-live="polite">
+            <span className="w-9 text-center font-display text-xl font-bold text-ink-900" aria-live="polite">
               {draf.jumlah}
             </span>
             <Button
               size="icon"
-              className="h-12 w-12 rounded-full"
+              className="h-10 w-10 rounded-full"
               onClick={() => ubahJumlah(1)}
               disabled={draf.jumlah >= MAKS_JUMLAH}
               aria-label="Tambah jumlah"
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -303,100 +322,74 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </Button>
       )}
 
-      {/* Bar ringkas: jumlah bouquet, total, dan tombol lanjut */}
+      {/* Pembeli dan metode bayar langsung di halaman, tanpa dialog tambahan */}
+      <div className="sk-card mt-4 space-y-3 p-4 after:hidden">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="relative">
+            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-700/50" aria-hidden="true" />
+            <input
+              aria-label="Nama pembeli"
+              placeholder="Nama pembeli"
+              className={cn(ISIAN, "pl-9")}
+              value={pembeli}
+              onChange={(e) => setPembeli(e.target.value)}
+            />
+          </div>
+          <div className="relative">
+            <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-700/50" aria-hidden="true" />
+            <input
+              aria-label="No. HP"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="No. HP"
+              className={cn(ISIAN, "pl-9")}
+              value={noHp}
+              onChange={(e) => setNoHp(e.target.value.replace(/[^\d+\s-]/g, ""))}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-ink-700">Bayar</span>
+          <div className="sk-inset sk-seg w-48" role="radiogroup" aria-label="Metode bayar">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={metode === "tunai"}
+              data-active={metode === "tunai"}
+              className="sk-seg-item flex items-center justify-center gap-1.5"
+              onClick={() => setMetode("tunai")}
+            >
+              <Banknote className="h-4 w-4" /> Tunai
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={metode === "transfer"}
+              data-active={metode === "transfer"}
+              className="sk-seg-item flex items-center justify-center gap-1.5"
+              onClick={() => setMetode("transfer")}
+            >
+              <Landmark className="h-4 w-4" /> Transfer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Bar ringkas: total besar dan tombol Simpan. Hanya kartu ini yang memakai garis jahitan. */}
       <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
         <div className="sk-card flex items-center justify-between gap-3 p-3">
           <div className="pl-1">
             <p className="text-xs font-semibold text-ink-700">{jumlahBouquet} bouquet</p>
-            <p className="font-display text-xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
+            <p className="font-display text-2xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
           </div>
-          <Button onClick={lanjut} disabled={daftar.length === 0 && !drafValid}>
-            Lanjut <ChevronRight className="h-4 w-4" />
+          <Button onClick={simpan} disabled={menyimpan || (daftar.length === 0 && !drafValid)}>
+            {menyimpan && <Loader2 className="h-4 w-4 animate-spin" />}
+            Simpan
           </Button>
         </div>
       </div>
-
-      {/* Sheet pembayaran */}
-      <Dialog open={bukaBayar} onOpenChange={(o) => !menyimpan && setBukaBayar(o)}>
-        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
-          <DialogTitle>Selesaikan penjualan</DialogTitle>
-          <DialogDescription>
-            {daftar.reduce((n, b) => n + b.jumlah, 0)} bouquet · {rupiah(daftar.reduce((t, b) => t + subtotal(b), 0))}
-          </DialogDescription>
-
-          <div className="mt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="pembeli">Nama pembeli</Label>
-                <Input id="pembeli" placeholder="Boleh kosong" value={pembeli} onChange={(e) => setPembeli(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="nohp">No. HP</Label>
-                <Input
-                  id="nohp"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="08123456789"
-                  value={noHp}
-                  onChange={(e) => setNoHp(e.target.value.replace(/[^\d+\s-]/g, ""))}
-                />
-              </div>
-            </div>
-
-            <ul className="space-y-1.5 rounded-2xl border border-cream-300 p-3.5 text-sm">
-              {daftar.map((b) => (
-                <li key={b.kunci} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate text-ink-800">
-                    {b.nama} × {b.jumlah}
-                  </span>
-                  <span className="font-extrabold">{rupiah(subtotal(b))}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div>
-              <p className="mb-1.5 text-sm font-semibold text-ink-700">Metode bayar</p>
-              <div className="sk-inset sk-seg" role="radiogroup" aria-label="Metode bayar">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={metode === "tunai"}
-                  data-active={metode === "tunai"}
-                  className="sk-seg-item flex items-center justify-center gap-1.5"
-                  onClick={() => setMetode("tunai")}
-                >
-                  <Banknote className="h-4 w-4" /> Tunai
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={metode === "transfer"}
-                  data-active={metode === "transfer"}
-                  className="sk-seg-item flex items-center justify-center gap-1.5"
-                  onClick={() => setMetode("transfer")}
-                >
-                  <Landmark className="h-4 w-4" /> Transfer
-                </button>
-              </div>
-            </div>
-
-            <hr className="sk-divider" />
-
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink-700">Total</span>
-              <span className="font-display text-2xl font-bold text-ink-900">
-                {rupiah(daftar.reduce((t, b) => t + subtotal(b), 0))}
-              </span>
-            </div>
-
-            <Button size="lg" className="w-full" onClick={simpan} disabled={menyimpan}>
-              {menyimpan ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShoppingBag className="h-5 w-5" />}
-              Simpan pesanan
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
     </div>
