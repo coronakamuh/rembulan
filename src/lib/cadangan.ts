@@ -31,7 +31,7 @@ async function ambilSemuaPenjualan(): Promise<Penjualan[]> {
 async function ambilBunga(): Promise<Bunga[]> {
   const { data, error } = await supabase
     .from("rb_bunga")
-    .select("id,nama,harga,keterangan,foto_path")
+    .select("*")
     .order("nama", { ascending: true });
   if (error) throw error;
   return (data ?? []) as unknown as Bunga[];
