@@ -43,9 +43,10 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - v1.2.0: nota struk 7 cm; v1.1.0: tema skeuomorphism; v1.0.0: versi pertama
 
 ## Catatan Terakhir
-- **v1.12.0 butuh SQL ulang**: jalankan lagi `supabase/pesanan.sql` di Supabase SQL Editor (aman diulang). Yang berubah hanya fungsi `rb_simpan_pesanan`: sekarang menyimpan `jumlah` per bouquet dan subtotal = harga x jumlah. Sebelum itu, jumlah di atas 1 tersimpan sebagai 1 dan total salah.
+- **v1.12.0 butuh SQL ulang**: jalankan lagi `supabase/pesanan.sql` di Supabase SQL Editor (aman diulang). Yang berubah hanya fungsi `rb_simpan_pesanan`: sekarang menyimpan `jumlah` per bouquet dan subtotal = harga x jumlah. Sebelum itu, jumlah di atas 1 tersimpan sebagai 1 dan total salah. (Diperiksa Agen 2 pada 2026-12-03: fungsi di database sudah versi baru, jadi SQL-nya sudah dijalankan.)
 - Penjualan lama tetap tampil. Fungsi lama `rb_simpan_penjualan` tidak dipakai lagi (tidak dihapus). Nota belum menampilkan catatan dan No. HP; Riwayat sudah. Halaman Katalog masih ada tapi tidak dipakai Jual.
-- Titik rawan Pulihkan: kalau tabel punya kolom generated atau RLS melarang `INSERT` langsung, pemulihan gagal dengan pesan Supabase. Foto bunga tidak ikut cadangan.
+- Titik rawan Pulihkan: kalau tabel punya kolom generated atau RLS melarang `INSERT` langsung, pemulihan gagal dengan pesan Supabase. Foto bunga tidak ikut cadangan. (Diperiksa Agen 2: tidak ada kolom generated dan tidak ada trigger di tabel `rb_*`, dan policy `ALL` untuk admin mengizinkan INSERT langsung.)
 - Sisa/ide (butuh izin pemilik repo): pencarian di daftar bunga, mode gelap, tombol keluar dan versi ke menu profil, logo di LoginPage, `store/auth.ts`. Belum diputuskan: Kunci PIN.
+- 2026-12-03 Agen 2: cadangan mengambil bunga dengan `select *` (kolom `aktif` dan `created_at` ikut tercadangkan dan terpulihkan; berkas cadangan lama tetap bisa dipulihkan). Hanya `src/lib/cadangan.ts`, versi tidak naik. Build belum diuji dari sini.
 - 2026-12-03 Agen 4: v1.12.0 (JualPage ditulis ulang: satu bouquet per layar, jumlah +/-, pembeli dan No. HP di sheet bayar; `InputBouquet.jumlah`; SQL menyimpan jumlah). Gambaran desain disetujui pemilik. Build belum diuji dari sini; cek GitHub Actions.
 - 2026-12-03 Agen andin: v1.11.0 (Jual utama, pesanan bouquet bebas, logo kepala).
