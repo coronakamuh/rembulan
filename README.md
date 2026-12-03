@@ -1,4 +1,4 @@
-# Rembulan v1.11.0
+# Rembulan v1.12.0
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -13,7 +13,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 
 ## Fitur
 - Login (email dan kata sandi)
-- **Jual = halaman utama.** Catat pesanan bouquet bebas (tidak harus dari katalog): nama bunga, harga, catatan maks 200 karakter, tiap bouquet; satu pembeli (nama opsional, No. HP opsional) bisa punya banyak bouquet; metode tunai/transfer; setelah Simpan muncul kartu "Baru tersimpan" dengan tombol Lihat nota
+- **Jual = halaman utama.** Catat pesanan bouquet bebas (tidak harus dari katalog), satu bouquet per layar: nama, harga satuan, catatan maks 200 karakter, dan jumlah dengan tombol + / -. "Masukkan ke pesanan" menyimpan bouquet itu ke daftar (tampil sebagai chip yang bisa diketuk untuk diubah atau dihapus). Tombol Lanjut membuka sheet bayar: nama pembeli (opsional), No. HP (opsional), ringkasan, metode tunai/transfer. Setelah Simpan muncul kartu "Baru tersimpan" dengan tombol Lihat nota
 - Katalog bunga: foto, nama, harga, keterangan
 - Riwayat penjualan per tanggal (menampilkan No. HP dan catatan); Laporan harian, 7 hari, bulanan
 - Nota struk 7 cm (kepala nota, logo, ucapan, nomor nota), bisa dibagikan atau disimpan PNG
@@ -25,11 +25,12 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - `store/` (zustand): `bunga`, `penjualan`, `pengaturan` (disimpan di `localStorage` perangkat). Semua akses Supabase lewat store, kecuali `lib/cadangan.ts` dan login (`App.tsx`, `LoginPage.tsx`).
 - `pages/`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`, `PengaturanPage` (`.tsx`, dimuat lazy oleh `App.tsx`)
 - `components/`: `common` (termasuk `Memuat` dengan prop `bentuk`), `toast` (pembungkus `sonner`), `Nota`, `NotaDialog`, `ui/*`
-- `supabase/pesanan.sql`: SQL untuk v1.11.0 (dijalankan manual di Supabase SQL Editor)
+- `supabase/pesanan.sql`: SQL untuk v1.11.0 dan v1.12.0 (dijalankan manual di Supabase SQL Editor; aman diulang)
 - DB Supabase: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`; bucket foto `rembulan-foto`.
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.12.0: Jual satu bouquet per layar, jumlah per bouquet (+/-), nama pembeli dan No. HP pindah ke sheet bayar
 - v1.11.0: Jual jadi halaman utama, pesanan bouquet bebas (banyak bouquet per pembeli, No. HP, catatan), logo kepala dari Pengaturan, tagline dihapus
 - v1.10.0: skeleton per halaman, Lihat nota setelah Simpan, Pulihkan dari cadangan JSON (hanya menambah)
 - v1.9.0: toast memakai `sonner`
@@ -42,8 +43,9 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - v1.2.0: nota struk 7 cm; v1.1.0: tema skeuomorphism; v1.0.0: versi pertama
 
 ## Catatan Terakhir
-- **v1.11.0 butuh SQL**: jalankan `supabase/pesanan.sql` sekali di Supabase SQL Editor (kolom `no_hp`, `catatan`, fungsi `rb_simpan_pesanan`). Sebelum itu, Simpan penjualan gagal. SQL menebak nama kolom `rb_penjualan_item.penjualan_id` dan `rb_penjualan.metode` bertipe teks; kalau error, sesuaikan dengan struktur tabel asli.
+- **v1.12.0 butuh SQL ulang**: jalankan lagi `supabase/pesanan.sql` di Supabase SQL Editor (aman diulang). Yang berubah hanya fungsi `rb_simpan_pesanan`: sekarang menyimpan `jumlah` per bouquet dan subtotal = harga x jumlah. Sebelum itu, jumlah di atas 1 tersimpan sebagai 1 dan total salah.
 - Penjualan lama tetap tampil. Fungsi lama `rb_simpan_penjualan` tidak dipakai lagi (tidak dihapus). Nota belum menampilkan catatan dan No. HP; Riwayat sudah. Halaman Katalog masih ada tapi tidak dipakai Jual.
 - Titik rawan Pulihkan: kalau tabel punya kolom generated atau RLS melarang `INSERT` langsung, pemulihan gagal dengan pesan Supabase. Foto bunga tidak ikut cadangan.
 - Sisa/ide (butuh izin pemilik repo): pencarian di daftar bunga, mode gelap, tombol keluar dan versi ke menu profil, logo di LoginPage, `store/auth.ts`. Belum diputuskan: Kunci PIN.
-- 2026-12-03 Agen andin: v1.11.0 (Jual utama, pesanan bouquet bebas, logo kepala). Build belum diuji dari sini; cek GitHub Actions.
+- 2026-12-03 Agen 4: v1.12.0 (JualPage ditulis ulang: satu bouquet per layar, jumlah +/-, pembeli dan No. HP di sheet bayar; `InputBouquet.jumlah`; SQL menyimpan jumlah). Gambaran desain disetujui pemilik. Build belum diuji dari sini; cek GitHub Actions.
+- 2026-12-03 Agen andin: v1.11.0 (Jual utama, pesanan bouquet bebas, logo kepala).
