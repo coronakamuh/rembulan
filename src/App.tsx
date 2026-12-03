@@ -113,20 +113,12 @@ function TidakDiizinkan({ email }: { email?: string }) {
 
 /**
  * Logo di kepala: memakai logo yang sudah diatur di Pengaturan; kalau belum ada, ikon bulan.
- * Logo tampil langsung di atas kepala tanpa kotak atau bingkai. `mix-blend-multiply` membuat latar
- * putih gambar (logo disimpan sebagai JPEG) menyatu dengan warna kepala, jadi tidak tampak seperti
- * kotak yang ditempel.
+ * Logo disimpan sebagai PNG transparan, jadi tampil langsung di atas kepala tanpa kotak atau bingkai.
  */
 function LogoMerek() {
   const logo = usePengaturan((s) => s.pengaturan.logo);
   if (logo) {
-    return (
-      <img
-        src={logo}
-        alt=""
-        className="h-12 w-auto max-w-[112px] shrink-0 object-contain mix-blend-multiply"
-      />
-    );
+    return <img src={logo} alt="" className="h-12 w-auto max-w-[112px] shrink-0 object-contain" />;
   }
   return (
     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">

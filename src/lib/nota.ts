@@ -1,4 +1,3 @@
-import { perkecilFoto } from "@/lib/foto";
 import type { Pengaturan, Penjualan } from "@/lib/tipe";
 
 /** Nama cadangan kalau kolom nama usaha dikosongkan di Pengaturan. */
@@ -40,8 +39,47 @@ function blobKeDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Perkecil gambar logo (sisi terpanjang 240 px) lalu ubah jadi data URL untuk disimpan di perangkat. */
+/**
+ * Perkecil logo (sisi terpanjang `maxSisi` px) dan simpan sebagai PNG supaya latar transparan
+ * tetap transparan. Beda dengan foto bunga (JPEG, latar putih): logo tidak diberi latar apa pun.
+ */
+function perkecilLogo(file: Blob, maxSisi = 480): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const skala = Math.min(1, maxSisi / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * skala));
+      const h = Math.max(1, Math.round(img.height * skala));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Logo tidak bisa diproses"));
+        return;
+      }
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          URL.revokeObjectURL(url);
+          if (blob) resolve(blob);
+          else reject(new Error("Gagal memproses logo"));
+        },
+        "image/png"
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Logo tidak bisa dibaca"));
+    };
+    img.src = url;
+  });
+}
+
+/** Ubah berkas logo jadi PNG kecil (transparansi dipertahankan) berbentuk data URL untuk disimpan di perangkat. */
 export async function logoDariFile(file: Blob): Promise<string> {
-  const kecil = await perkecilFoto(file, 240, 0.85);
-  return blobKeDataUrl(kecil);
+  return blobKeDataUrl(await perkecilLogo(file));
 }
