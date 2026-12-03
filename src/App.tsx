@@ -12,11 +12,11 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { logoDipakai } from "@/lib/nota";
-import { APP_NAME, APP_VERSION } from "@/lib/utils";
+import { APP_NAME, cn } from "@/lib/utils";
 import { usePengaturan } from "@/store/pengaturan";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/toast";
-import { Konfirmasi, Memuat } from "@/components/common";
+import { Memuat } from "@/components/common";
 import LoginPage from "@/pages/LoginPage";
 
 // Halaman dimuat saat dibuka saja, supaya layar pertama cepat tampil di HP
@@ -139,8 +139,9 @@ function LogoMerek() {
 
 function Beranda() {
   const [tab, setTab] = useState<TabId>(tabDariHash);
+  // Tab menu terakhir yang dibuka, supaya roda gigi bisa mengembalikan ke sana dari Pengaturan
+  const [tabSebelum, setTabSebelum] = useState<TabMenu>("jual");
   const [versiData, setVersiData] = useState(0); // naik tiap ada penjualan baru
-  const [bukaKeluar, setBukaKeluar] = useState(false);
 
   useEffect(() => {
     const ikuti = () => setTab(tabDariHash());
@@ -148,35 +149,45 @@ function Beranda() {
     return () => window.removeEventListener("hashchange", ikuti);
   }, []);
 
+  useEffect(() => {
+    if (tab !== "pengaturan") setTabSebelum(tab);
+  }, [tab]);
+
   function pilihTab(id: TabId) {
     if (id === tab) return;
     window.location.hash = id;
   }
 
+  // Roda gigi: buka Pengaturan, dan kalau sudah di Pengaturan, kembali ke tab sebelumnya
+  function togelPengaturan() {
+    window.location.hash = tab === "pengaturan" ? tabSebelum : "pengaturan";
+  }
+
+  const diPengaturan = tab === "pengaturan";
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="sk-header pt-safe sticky top-0 z-30 px-4 pb-3 pt-3">
+      <header
+        className="sk-header sticky top-0 z-30 px-4 pb-3"
+        // Jarak atas 12px ditambah area aman layar (takik). Kelas pt-safe tidak dipakai di sini karena menimpa pt-3.
+        style={{ paddingTop: "calc(max(env(safe-area-inset-top), 0px) + 12px)" }}
+      >
         <div className="flex items-center gap-3">
           <LogoMerek />
-          <h1 className="flex min-w-0 flex-1 items-center gap-2 text-xl font-bold leading-tight tracking-tight">
+          <h1 className="flex min-w-0 flex-1 items-center text-xl font-bold leading-tight tracking-tight">
             <span className="truncate bg-gradient-to-r from-ink-900 to-gold-600 bg-clip-text text-transparent">
               {APP_NAME}
-            </span>
-            <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-gold-600">
-              {APP_VERSION}
             </span>
           </h1>
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => pilihTab("pengaturan")}
-            aria-label="Pengaturan"
-            aria-current={tab === "pengaturan" ? "page" : undefined}
+            onClick={togelPengaturan}
+            aria-label={diPengaturan ? "Tutup pengaturan" : "Pengaturan"}
+            aria-current={diPengaturan ? "page" : undefined}
+            className={cn(diPengaturan && "bg-gold-100 text-ink-900 hover:bg-gold-100")}
           >
             <Settings className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={() => setBukaKeluar(true)} aria-label="Keluar">
-            <LogOut className="h-5 w-5" />
           </Button>
         </div>
         <div className="mt-3 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true" />
@@ -216,15 +227,6 @@ function Beranda() {
           })}
         </ul>
       </nav>
-
-      <Konfirmasi
-        buka={bukaKeluar}
-        onTutup={() => setBukaKeluar(false)}
-        judul="Keluar dari akun?"
-        teks="Kamu perlu login lagi untuk memakai aplikasi."
-        labelYa="Ya, keluar"
-        onYa={() => supabase.auth.signOut()}
-      />
     </div>
   );
 }
