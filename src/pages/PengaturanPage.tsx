@@ -1,9 +1,10 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Download, FileSpreadsheet, ImagePlus, Loader2, RotateCcw, Trash2, Upload } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Download, FileSpreadsheet, ImagePlus, Loader2, LogOut, RotateCcw, Trash2, Upload } from "lucide-react";
+import { APP_NAME, APP_VERSION, cn } from "@/lib/utils";
 import { DAFTAR_TEMA } from "@/lib/tema";
 import { logoDariFile } from "@/lib/nota";
 import { bacaCadangan, cadangkan, eksporExcel, pulihkan, type IsiCadangan } from "@/lib/cadangan";
+import { supabase } from "@/lib/supabase";
 import type { TemaId } from "@/lib/tipe";
 import { PENGATURAN_BAWAAN, usePengaturan } from "@/store/pengaturan";
 import { useBunga } from "@/store/bunga";
@@ -27,6 +28,7 @@ export default function PengaturanPage() {
   const [logo, setLogo] = useState<string | null>(pengaturan.logo);
   const [memprosesLogo, setMemprosesLogo] = useState(false);
   const [bukaReset, setBukaReset] = useState(false);
+  const [bukaKeluar, setBukaKeluar] = useState(false);
   const [sibuk, setSibuk] = useState<"cadangan" | "excel" | null>(null);
   const [pulih, setPulih] = useState<{ nama: string; isi: IsiCadangan } | null>(null);
   const [memulihkan, setMemulihkan] = useState(false);
@@ -269,6 +271,20 @@ export default function PengaturanPage() {
         <RotateCcw className="h-4 w-4" /> Kembalikan ke bawaan
       </Button>
 
+      <section className="sk-card space-y-3 p-4">
+        <div>
+          <h3 className="text-base font-bold text-ink-900">Akun</h3>
+          <p className="mt-0.5 text-[13px] text-ink-700">Kamu perlu login lagi untuk memakai aplikasi setelah keluar.</p>
+        </div>
+        <Button variant="cream" className="w-full" onClick={() => setBukaKeluar(true)}>
+          <LogOut className="h-4 w-4" /> Keluar
+        </Button>
+      </section>
+
+      <p className="pb-2 text-center text-xs font-semibold text-ink-700/70">
+        {APP_NAME} {APP_VERSION}
+      </p>
+
       <Konfirmasi
         buka={bukaReset}
         onTutup={() => setBukaReset(false)}
@@ -276,6 +292,15 @@ export default function PengaturanPage() {
         teks="Kepala nota, logo, dan tema kembali seperti semula."
         labelYa="Ya, kembalikan"
         onYa={kembalikan}
+      />
+
+      <Konfirmasi
+        buka={bukaKeluar}
+        onTutup={() => setBukaKeluar(false)}
+        judul="Keluar dari akun?"
+        teks="Kamu perlu login lagi untuk memakai aplikasi."
+        labelYa="Ya, keluar"
+        onYa={() => supabase.auth.signOut()}
       />
 
       <Konfirmasi
