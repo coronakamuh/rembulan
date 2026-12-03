@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, Flower2, ImagePlus, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Camera, Flower2, ImagePlus, Loader2, Plus, Search, ShoppingBag, Trash2 } from "lucide-react";
 import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
 import { perkecilFoto } from "@/lib/foto";
 import type { Bunga } from "@/lib/tipe";
 import { useBunga } from "@/store/bunga";
+import { usePesanan } from "@/store/pesanan";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,7 @@ export default function KatalogPage() {
   const toast = useToast();
   const data = useBunga((s) => s.daftar);
   const muat = useBunga((s) => s.muat);
+  const tambahDariKatalog = usePesanan((s) => s.tambahDariKatalog);
   const [cari, setCari] = useState("");
   const [form, setForm] = useState<DataForm>(null);
 
@@ -28,6 +30,16 @@ export default function KatalogPage() {
   }, [muat, toast]);
 
   const tampil = (data || []).filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));
+
+  /** Masukkan bunga ke pesanan di halaman Jual (nama dan harga terisi), lalu pindah ke sana. */
+  function jual(b: Bunga) {
+    if (!tambahDariKatalog(b.nama, b.harga)) {
+      toast("Harga bunga ini belum diisi. Ketuk bunganya untuk mengisi harga.", "gagal");
+      return;
+    }
+    toast(`${b.nama} masuk ke pesanan`);
+    window.location.hash = "jual";
+  }
 
   return (
     <div>
@@ -65,20 +77,27 @@ export default function KatalogPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3.5">
           {tampil.map((b) => (
-            <button
-              key={b.id}
-              onClick={() => setForm(b)}
-              className="sk-card rb-pop flex flex-col p-2.5 text-left active:translate-y-0.5"
-            >
-              <FotoBunga path={b.foto_path} className="aspect-square w-full" />
-              <div className="px-1 pb-1 pt-2.5">
-                <p className="line-clamp-1 font-display text-[17px] font-bold leading-tight text-ink-900">{b.nama}</p>
-                <p className="mt-0.5 text-[15px] font-extrabold text-gold-600">{rupiah(b.harga)}</p>
-                {b.keterangan && (
-                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-ink-700">{b.keterangan}</p>
-                )}
-              </div>
-            </button>
+            <div key={b.id} className="sk-card rb-pop flex flex-col p-2.5">
+              {/* Ketuk foto atau nama untuk mengubah bunga; tombol Jual di bawah memasukkannya ke pesanan */}
+              <button
+                type="button"
+                onClick={() => setForm(b)}
+                aria-label={`Ubah ${b.nama}`}
+                className="flex-1 text-left active:translate-y-0.5"
+              >
+                <FotoBunga path={b.foto_path} className="aspect-square w-full" />
+                <div className="px-1 pb-1 pt-2.5">
+                  <p className="line-clamp-1 font-display text-[17px] font-bold leading-tight text-ink-900">{b.nama}</p>
+                  <p className="mt-0.5 text-[15px] font-extrabold text-gold-600">{rupiah(b.harga)}</p>
+                  {b.keterangan && (
+                    <p className="mt-1 line-clamp-2 text-xs leading-snug text-ink-700">{b.keterangan}</p>
+                  )}
+                </div>
+              </button>
+              <Button variant="cream" size="sm" className="mt-2 w-full" onClick={() => jual(b)}>
+                <ShoppingBag className="h-4 w-4" /> Jual
+              </Button>
+            </div>
           ))}
         </div>
       )}
