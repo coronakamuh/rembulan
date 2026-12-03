@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+def kodeVersi = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+def adaKunci = System.getenv('KEYSTORE_FILE') != null && !System.getenv('KEYSTORE_FILE').isEmpty()
+
+android {
+    namespace 'com.rembulan.catatan'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.rembulan.catatan'
+        minSdk 29
+        targetSdk 34
+        versionCode kodeVersi
+        versionName '1.0.' + kodeVersi
+    }
+
+    signingConfigs {
+        rilis {
+            // Diisi hanya kalau GitHub Actions punya rahasia kunci (lihat android/README.md)
+            if (adaKunci) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Tanpa kunci sendiri, APK ditandatangani kunci debug supaya tetap bisa dipasang
+            signingConfig adaKunci ? signingConfigs.rilis : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
