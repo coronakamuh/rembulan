@@ -1,0 +1,5 @@
+.gradle/
+build/
+local.properties
+# Ikon dibuat dari logo.png oleh android/buat-ikon.sh (dijalankan GitHub Actions)
+app/src/main/res/mipmap-*/ic_launcher*.png
