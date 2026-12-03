@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useKeyboardTerbuka } from "@/lib/keyboard";
 import { logoDipakai } from "@/lib/nota";
 import { APP_NAME, cn } from "@/lib/utils";
 import { usePengaturan } from "@/store/pengaturan";
@@ -142,6 +143,8 @@ function Beranda() {
   // Tab menu terakhir yang dibuka, supaya roda gigi bisa mengembalikan ke sana dari Pengaturan
   const [tabSebelum, setTabSebelum] = useState<TabMenu>("jual");
   const [versiData, setVersiData] = useState(0); // naik tiap ada penjualan baru
+  // Saat keyboard terbuka, menu bawah disembunyikan supaya kolom yang diketik tidak terhimpit
+  const keyboardTerbuka = useKeyboardTerbuka();
 
   useEffect(() => {
     const ikuti = () => setTab(tabDariHash());
@@ -206,28 +209,30 @@ function Beranda() {
         </div>
       </main>
 
-      <nav className="sk-nav pb-safe fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md" aria-label="Menu utama">
-        <ul className="grid grid-cols-4 gap-1.5 px-3 pt-2">
-          {TAB.map((t) => {
-            const aktif = tab === t.id;
-            const Ikon = t.ikon;
-            return (
-              <li key={t.id}>
-                <button
-                  onClick={() => pilihTab(t.id)}
-                  aria-current={aktif ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold ${
-                    aktif ? "sk-nav-active" : "sk-nav-item"
-                  }`}
-                >
-                  <Ikon className="h-5 w-5" strokeWidth={aktif ? 2.1 : 1.7} />
-                  {t.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {!keyboardTerbuka && (
+        <nav className="sk-nav pb-safe fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md" aria-label="Menu utama">
+          <ul className="grid grid-cols-4 gap-1.5 px-3 pt-2">
+            {TAB.map((t) => {
+              const aktif = tab === t.id;
+              const Ikon = t.ikon;
+              return (
+                <li key={t.id}>
+                  <button
+                    onClick={() => pilihTab(t.id)}
+                    aria-current={aktif ? "page" : undefined}
+                    className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold ${
+                      aktif ? "sk-nav-active" : "sk-nav-item"
+                    }`}
+                  >
+                    <Ikon className="h-5 w-5" strokeWidth={aktif ? 2.1 : 1.7} />
+                    {t.label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
