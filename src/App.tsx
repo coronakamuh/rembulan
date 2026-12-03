@@ -111,18 +111,26 @@ function TidakDiizinkan({ email }: { email?: string }) {
   );
 }
 
-/** Logo di kepala: memakai logo yang sudah diatur di Pengaturan; kalau belum ada, ikon bulan. */
+/**
+ * Logo di kepala: memakai logo yang sudah diatur di Pengaturan; kalau belum ada, ikon bulan.
+ * Logo tampil langsung di atas kepala tanpa kotak atau bingkai. `mix-blend-multiply` membuat latar
+ * putih gambar (logo disimpan sebagai JPEG) menyatu dengan warna kepala, jadi tidak tampak seperti
+ * kotak yang ditempel.
+ */
 function LogoMerek() {
   const logo = usePengaturan((s) => s.pengaturan.logo);
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        className="h-12 w-auto max-w-[112px] shrink-0 object-contain mix-blend-multiply"
+      />
+    );
+  }
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 via-gold-200 to-cream-50 p-[2px] shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-cream-50 to-gold-100">
-        {logo ? (
-          <img src={logo} alt="" className="h-full w-full object-contain p-1" />
-        ) : (
-          <Moon className="h-6 w-6 fill-gold-200 text-gold-500" strokeWidth={1.6} aria-hidden="true" />
-        )}
-      </span>
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
+      <Moon className="h-6 w-6 text-white" strokeWidth={1.8} aria-hidden="true" />
     </span>
   );
 }
