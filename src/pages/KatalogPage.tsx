@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Camera, Flower2, ImagePlus, Loader2, Plus, Search, ShoppingBag, Trash2 } from "lucide-react";
-import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
+import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { perkecilFoto } from "@/lib/foto";
 import type { Bunga } from "@/lib/tipe";
 import { useBunga } from "@/store/bunga";
@@ -174,7 +174,7 @@ function FormBunga({ data, onTutup, onSelesai }: FormBungaProps) {
     try {
       await simpanBunga({
         id: data?.id,
-        nama: nama.trim(),
+        nama: hurufAwalKata(nama.trim()),
         harga: bacaAngka(harga),
         keterangan: ket.trim() || null,
         fotoLama,
@@ -252,7 +252,13 @@ function FormBunga({ data, onTutup, onSelesai }: FormBungaProps) {
 
             <div>
               <Label htmlFor="nama">Nama bunga</Label>
-              <Input id="nama" placeholder="Contoh: Mawar Merah" value={nama} onChange={(e) => setNama(e.target.value)} />
+              <Input
+                id="nama"
+                autoCapitalize="words"
+                placeholder="Contoh: Mawar Merah"
+                value={nama}
+                onChange={(e) => setNama(hurufAwalKata(e.target.value))}
+              />
             </div>
             <div>
               <Label htmlFor="harga">Harga (Rp)</Label>
