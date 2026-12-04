@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import { tanggalPendek } from "@/lib/utils";
+import { jumlahDibayar, statusBayar } from "@/lib/bayar";
 import { kepalaNota, nomorNota } from "@/lib/nota";
 import { usePengaturan } from "@/store/pengaturan";
 import type { Penjualan } from "@/lib/tipe";
@@ -50,13 +51,17 @@ function Baris({ kiri, kanan, tebal }: BarisProps) {
 }
 
 /* Nota gaya struk kasir, lebar 7 cm. Data: satu baris rb_penjualan beserta rb_penjualan_item.
-   Kepala (logo, nama usaha, alamat) dan ucapan diambil dari halaman Pengaturan. */
+   Kepala (logo, nama usaha, alamat) dan ucapan diambil dari halaman Pengaturan.
+   Status: LUNAS, atau BELUM LUNAS dengan DP dan sisa (penjualan lama tanpa `dibayar` dianggap lunas). */
 const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota({ penjualan }, ref) {
   const pengaturan = usePengaturan((s) => s.pengaturan);
   const kepala = kepalaNota(pengaturan);
   const items = penjualan.rb_penjualan_item || [];
   const total = Number(penjualan.total) || items.reduce((s, i) => s + Number(i.subtotal || 0), 0);
-  const tunai = penjualan.metode !== "transfer";
+  const caraBayar = penjualan.metode === "transfer" ? "Transfer" : "Tunai";
+  const status = statusBayar({ total, dibayar: penjualan.dibayar });
+  const dibayar = jumlahDibayar({ total, dibayar: penjualan.dibayar });
+  const sisa = total - dibayar;
 
   return (
     <div
@@ -114,8 +119,10 @@ const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota(
       <Garis char="-" />
       <div className="py-0.5">
         <Baris kiri="Total :" kanan={angka(total)} tebal />
-        <Baris kiri="Pembayaran :" kanan={tunai ? "Tunai" : "Transfer"} />
-        <Baris kiri="Status :" kanan="LUNAS" tebal />
+        {status === "lunas" && <Baris kiri="Pembayaran :" kanan={caraBayar} />}
+        {status === "dp" && <Baris kiri={`DP (${caraBayar}) :`} kanan={angka(dibayar)} />}
+        {status !== "lunas" && <Baris kiri="Sisa :" kanan={angka(sisa)} tebal />}
+        <Baris kiri="Status :" kanan={status === "lunas" ? "LUNAS" : "BELUM LUNAS"} tebal />
       </div>
       <Garis char="=" />
 

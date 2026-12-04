@@ -3,7 +3,8 @@ import { Banknote, Landmark, Loader2, Minus, Phone, Plus, ReceiptText, Trash2, U
 import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { useKeyboardTerbuka } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
-import type { Penjualan } from "@/lib/tipe";
+import type { Penjualan, StatusBayar } from "@/lib/tipe";
+import { useBunga } from "@/store/bunga";
 import { usePenjualan } from "@/store/penjualan";
 import { MAKS_JUMLAH, kunciBaru, usePesanan, type Bouquet } from "@/store/pesanan";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,12 @@ const MAKS_CATATAN = 200;
 const ISIAN =
   "w-full rounded-xl bg-cream-100 px-3 py-3 text-ink-900 outline-none placeholder:text-ink-700/50 focus:ring-2 focus:ring-gold-400/60";
 
+const STATUS: { id: StatusBayar; label: string }[] = [
+  { id: "belum", label: "Belum lunas" },
+  { id: "dp", label: "DP" },
+  { id: "lunas", label: "Lunas" },
+];
+
 const subtotal = (b: { harga: string; jumlah: number }) => bacaAngka(b.harga) * b.jumlah;
 
 /** No. HP: spasi dan strip dibuang; kosong boleh, kalau diisi harus 9 sampai 15 angka (boleh diawali +). */
@@ -25,6 +32,39 @@ function rapikanHp(mentah: string): string {
 }
 function hpValid(hp: string): boolean {
   return hp === "" || /^\+?\d{9,15}$/.test(hp);
+}
+
+/**
+ * Masukkan bouquet yang namanya belum ada ke katalog (tanpa foto, harga dari pesanan).
+ * Nama dibandingkan tanpa peduli huruf besar/kecil; bunga yang sudah ada tidak diubah.
+ * Gagal di sini tidak boleh menggagalkan penjualan, jadi semua error ditelan. Mengembalikan jumlah bunga baru.
+ */
+async function masukKeKatalog(items: Bouquet[]): Promise<number> {
+  let baru = 0;
+  try {
+    const { muat, simpan } = useBunga.getState();
+    // Muat ulang dulu supaya perbandingan memakai katalog terbaru; kalau gagal, jangan menambah (bisa dobel).
+    if (!(await muat())) return 0;
+    const kunci = (s: string) => s.trim().toLowerCase();
+    const sudah = new Set((useBunga.getState().daftar ?? []).map((b) => kunci(b.nama)));
+    for (const b of items) {
+      const nama = hurufAwalKata(b.nama.trim());
+      if (nama === "" || sudah.has(kunci(nama))) continue;
+      sudah.add(kunci(nama));
+      await simpan({
+        nama,
+        harga: bacaAngka(b.harga),
+        keterangan: null,
+        fotoLama: null,
+        fotoBaru: null,
+        hapusFoto: false,
+      });
+      baru += 1;
+    }
+  } catch {
+    // sengaja diabaikan, lihat catatan di atas
+  }
+  return baru;
 }
 
 export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) {
@@ -40,6 +80,8 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const pembeli = usePesanan((s) => s.pembeli);
   const noHp = usePesanan((s) => s.noHp);
   const metode = usePesanan((s) => s.metode);
+  const status = usePesanan((s) => s.status);
+  const dp = usePesanan((s) => s.dp);
   const ubah = usePesanan((s) => s.ubah);
   const ubahDraf = usePesanan((s) => s.ubahDraf);
   const kosongkanForm = usePesanan((s) => s.kosongkanForm);
@@ -65,6 +107,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const pratinjau = drafValid ? gabung(sedangUbah ?? kunciBaru(daftar)) : daftar;
   const total = pratinjau.reduce((t, b) => t + subtotal(b), 0);
   const jumlahBouquet = pratinjau.reduce((n, b) => n + b.jumlah, 0);
+  const dpAngka = bacaAngka(dp);
 
   function ubahJumlah(delta: number) {
     ubahDraf({ jumlah: Math.min(MAKS_JUMLAH, Math.max(1, draf.jumlah + delta)) });
@@ -119,12 +162,25 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     }
 
     const totalSimpan = akhir.reduce((t, b) => t + subtotal(b), 0);
+    // Jumlah yang sudah dibayar: lunas = semua, DP = nominal DP, belum lunas = 0
+    let dibayar = 0;
+    if (status === "lunas") {
+      dibayar = totalSimpan;
+    } else if (status === "dp") {
+      dibayar = bacaAngka(dp);
+      if (dibayar <= 0 || dibayar >= totalSimpan) {
+        toast("DP harus lebih dari 0 dan kurang dari total", "gagal");
+        return;
+      }
+    }
+
     setMenyimpan(true);
     try {
       await simpanPenjualan({
         pembeli: hurufAwalKata(pembeli.trim()),
         noHp: hp,
         metode,
+        dibayar,
         items: akhir.map((b) => ({
           nama: hurufAwalKata(b.nama.trim()),
           harga: bacaAngka(b.harga),
@@ -138,8 +194,15 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       toast("Gagal menyimpan penjualan. Coba lagi.", "gagal");
       return;
     }
+
+    // Bouquet yang belum ada di katalog ikut masuk ke katalog
+    const bungaBaru = await masukKeKatalog(akhir);
     setMenyimpan(false);
-    toast(`Penjualan ${rupiah(totalSimpan)} tersimpan`);
+    toast(
+      bungaBaru > 0
+        ? `Penjualan ${rupiah(totalSimpan)} tersimpan, ${bungaBaru} bunga baru masuk katalog`
+        : `Penjualan ${rupiah(totalSimpan)} tersimpan`
+    );
     resetPesanan();
     setTerakhir(null);
     onTersimpan?.();
@@ -314,7 +377,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </Button>
       )}
 
-      {/* Pembeli dan metode bayar langsung di halaman, tanpa dialog tambahan */}
+      {/* Pembeli, status bayar, dan metode bayar langsung di halaman, tanpa dialog tambahan */}
       <div className="sk-card mt-4 space-y-3 p-4 after:hidden">
         <div className="grid grid-cols-2 gap-2">
           <div className="relative">
@@ -343,31 +406,72 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-ink-700">Bayar</span>
-          <div className="sk-inset sk-seg w-48" role="radiogroup" aria-label="Metode bayar">
+        <div className="sk-inset sk-seg" role="radiogroup" aria-label="Status pembayaran">
+          {STATUS.map((s) => (
             <button
+              key={s.id}
               type="button"
               role="radio"
-              aria-checked={metode === "tunai"}
-              data-active={metode === "tunai"}
-              className="sk-seg-item flex items-center justify-center gap-1.5"
-              onClick={() => ubah({ metode: "tunai" })}
+              aria-checked={status === s.id}
+              data-active={status === s.id}
+              className="sk-seg-item"
+              onClick={() => ubah({ status: s.id })}
             >
-              <Banknote className="h-4 w-4" /> Tunai
+              {s.label}
             </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={metode === "transfer"}
-              data-active={metode === "transfer"}
-              className="sk-seg-item flex items-center justify-center gap-1.5"
-              onClick={() => ubah({ metode: "transfer" })}
-            >
-              <Landmark className="h-4 w-4" /> Transfer
-            </button>
-          </div>
+          ))}
         </div>
+
+        {status === "dp" && (
+          <div>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
+                Rp
+              </span>
+              <input
+                aria-label="Jumlah DP"
+                inputMode="numeric"
+                placeholder="Jumlah DP"
+                className={cn(ISIAN, "pl-9 text-right")}
+                value={dp}
+                onChange={(e) => ubah({ dp: formatTitik(e.target.value) })}
+              />
+            </div>
+            {dpAngka > 0 && total > 0 && (
+              <p className="mt-1 text-right text-xs font-semibold text-ink-700">
+                {dpAngka < total ? `Sisa ${rupiah(total - dpAngka)}` : "DP harus kurang dari total"}
+              </p>
+            )}
+          </div>
+        )}
+
+        {status !== "belum" && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-ink-700">{status === "dp" ? "Metode DP" : "Bayar"}</span>
+            <div className="sk-inset sk-seg w-48" role="radiogroup" aria-label="Metode bayar">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={metode === "tunai"}
+                data-active={metode === "tunai"}
+                className="sk-seg-item flex items-center justify-center gap-1.5"
+                onClick={() => ubah({ metode: "tunai" })}
+              >
+                <Banknote className="h-4 w-4" /> Tunai
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={metode === "transfer"}
+                data-active={metode === "transfer"}
+                className="sk-seg-item flex items-center justify-center gap-1.5"
+                onClick={() => ubah({ metode: "transfer" })}
+              >
+                <Landmark className="h-4 w-4" /> Transfer
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bar ringkas: total besar dan tombol Simpan. Disembunyikan saat keyboard terbuka supaya tidak menutupi isian. */}

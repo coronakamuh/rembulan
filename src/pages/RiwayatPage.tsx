@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Banknote, ChevronDown, Landmark, Phone, ReceiptText, Trash2 } from "lucide-react";
+import { Banknote, ChevronDown, Clock, Landmark, Phone, ReceiptText, Trash2 } from "lucide-react";
+import { jumlahDibayar, sisaBayar, statusBayar } from "@/lib/bayar";
 import { rupiah, tanggalPendek } from "@/lib/format";
 import { kelompokPerTanggal } from "@/lib/rekap";
-import type { Penjualan } from "@/lib/tipe";
+import type { Metode, Penjualan } from "@/lib/tipe";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Memuat, Kosong, Konfirmasi, JudulHalaman } from "@/components/common";
@@ -14,10 +15,13 @@ export default function RiwayatPage({ versi }: { versi: number }) {
   const data = usePenjualan((s) => s.riwayat);
   const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
   const hapusPenjualan = usePenjualan((s) => s.hapus);
+  const lunasiPenjualan = usePenjualan((s) => s.lunasi);
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const [hapus, setHapus] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
   const [menghapus, setMenghapus] = useState(false);
+  /** Id penjualan yang sedang dilunasi (tombol dimatikan selama proses). */
+  const [melunasi, setMelunasi] = useState<string | null>(null);
 
   useEffect(() => {
     muatRiwayat().then((ok) => {
@@ -38,6 +42,18 @@ export default function RiwayatPage({ versi }: { versi: number }) {
     setMenghapus(false);
     setHapus(null);
     toast("Penjualan dihapus");
+  }
+
+  async function lunasi(p: Penjualan, metode: Metode) {
+    if (melunasi) return;
+    setMelunasi(p.id);
+    try {
+      await lunasiPenjualan(p.id, p.total, metode);
+      toast("Penjualan dilunasi");
+    } catch {
+      toast("Gagal melunasi", "gagal");
+    }
+    setMelunasi(null);
   }
 
   if (data === null) return <Memuat bentuk="riwayat" />;
@@ -62,6 +78,9 @@ export default function RiwayatPage({ versi }: { versi: number }) {
               <ul className="space-y-2.5">
                 {g.daftar.map((p) => {
                   const buka = terbuka === p.id;
+                  const status = statusBayar(p);
+                  const cara = p.metode === "transfer" ? "Transfer" : "Tunai";
+                  const label = status === "belum" ? "Belum lunas" : status === "dp" ? `DP ${cara}` : cara;
                   const jam = new Date(p.created_at).toLocaleTimeString("id-ID", {
                     timeZone: "Asia/Jakarta",
                     hour: "2-digit",
@@ -76,14 +95,20 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                         aria-expanded={buka}
                       >
                         <div className="sk-plate sk-medal flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-800">
-                          {p.metode === "transfer" ? <Landmark className="h-5 w-5" /> : <Banknote className="h-5 w-5" />}
+                          {status === "belum" ? (
+                            <Clock className="h-5 w-5" />
+                          ) : p.metode === "transfer" ? (
+                            <Landmark className="h-5 w-5" />
+                          ) : (
+                            <Banknote className="h-5 w-5" />
+                          )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[15px] font-extrabold text-ink-900">
                             {p.pembeli || "Tanpa nama"}
                           </p>
-                          <p className="text-xs font-bold text-ink-700">
-                            {jam} · {p.metode === "transfer" ? "Transfer" : "Tunai"}
+                          <p className={`text-xs font-bold ${status === "lunas" ? "text-ink-700" : "text-[#a44a37]"}`}>
+                            {jam} · {label}
                             {p.rb_penjualan_item.length > 1 ? ` · ${p.rb_penjualan_item.length} bouquet` : ""}
                           </p>
                         </div>
@@ -120,6 +145,28 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                               </li>
                             ))}
                           </ul>
+
+                          {status !== "lunas" && (
+                            <div className="mt-3 rounded-xl bg-cream-100 p-3 text-sm">
+                              <div className="flex justify-between gap-3">
+                                <span className="text-ink-700">Sudah dibayar</span>
+                                <span className="font-extrabold text-ink-900">{rupiah(jumlahDibayar(p))}</span>
+                              </div>
+                              <div className="mt-1 flex justify-between gap-3">
+                                <span className="text-ink-700">Sisa</span>
+                                <span className="font-extrabold text-[#a44a37]">{rupiah(sisaBayar(p))}</span>
+                              </div>
+                              <div className="mt-3 grid grid-cols-2 gap-2">
+                                <Button variant="cream" size="sm" disabled={melunasi !== null} onClick={() => lunasi(p, "tunai")}>
+                                  <Banknote className="h-4 w-4" /> Lunasi tunai
+                                </Button>
+                                <Button variant="cream" size="sm" disabled={melunasi !== null} onClick={() => lunasi(p, "transfer")}>
+                                  <Landmark className="h-4 w-4" /> Lunasi transfer
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+
                           <div className="mt-3 grid grid-cols-2 gap-2">
                             <Button variant="cream" size="sm" onClick={() => setNota(p)}>
                               <ReceiptText className="h-4 w-4" /> Lihat nota

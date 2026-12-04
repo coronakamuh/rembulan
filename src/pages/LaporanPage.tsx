@@ -113,6 +113,11 @@ export default function LaporanPage({ versi }: { versi: number }) {
               <Stat label="Bunga terjual" nilai={ringkas.qty} />
               <Stat label="Tunai" nilai={rupiah(ringkas.tunai)} kecil />
               <Stat label="Transfer" nilai={rupiah(ringkas.transfer)} kecil />
+              {ringkas.belum > 0 && (
+                <div className="col-span-2">
+                  <Stat label="Belum dibayar" nilai={rupiah(ringkas.belum)} kecil />
+                </div>
+              )}
             </div>
           </div>
 
@@ -172,9 +177,6 @@ export default function LaporanPage({ versi }: { versi: number }) {
                     <p className="text-xs text-ink-700/80">{b.jumlah} terjual</p>
                   </div>
                   <span className="shrink-0 font-semibold text-ink-900">{rupiah(b.total)}</span>
-                  <span className="w-10 shrink-0 text-right text-sm text-ink-700/80">
-                    {Math.round((b.total / ringkas.omzet) * 100)}%
-                  </span>
                 </li>
               ))}
             </ul>
