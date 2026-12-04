@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Banknote, Landmark, Loader2, Minus, Phone, Plus, ReceiptText, Trash2, User, X } from "lucide-react";
 import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { useKeyboardTerbuka } from "@/lib/keyboard";
+import { saranNama, type SaranNama } from "@/lib/saran";
 import { cn } from "@/lib/utils";
 import type { Penjualan, StatusBayar } from "@/lib/tipe";
 import { useBunga } from "@/store/bunga";
@@ -71,6 +72,9 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const toast = useToast();
   const simpanPenjualan = usePenjualan((s) => s.simpan);
   const muatRiwayat = usePenjualan((s) => s.muatRiwayat);
+  const riwayat = usePenjualan((s) => s.riwayat);
+  const katalog = useBunga((s) => s.daftar);
+  const muatBunga = useBunga((s) => s.muat);
 
   // Pesanan yang sedang dicatat disimpan di store, jadi tidak hilang saat pindah tab
   const daftar = usePesanan((s) => s.daftar);
@@ -90,9 +94,19 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const keyboardTerbuka = useKeyboardTerbuka();
   const [menyimpan, setMenyimpan] = useState(false);
   const [konfirmKosong, setKonfirmKosong] = useState(false);
+  /** Daftar saran nama terbuka selama kolom nama dipilih. */
+  const [bukaSaran, setBukaSaran] = useState(false);
   /** Penjualan yang baru disimpan di halaman ini, supaya notanya bisa langsung dibuka. */
   const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
+
+  // Sumber saran nama: katalog dan riwayat penjualan (150 terakhir). Dimuat sekali saat halaman dibuka.
+  useEffect(() => {
+    void muatBunga();
+    if (usePenjualan.getState().riwayat === null) void muatRiwayat();
+  }, [muatBunga, muatRiwayat]);
+
+  const saran = useMemo(() => saranNama(draf.nama, katalog, riwayat), [draf.nama, katalog, riwayat]);
 
   const drafTerisi = draf.nama.trim() !== "" || bacaAngka(draf.harga) > 0 || draf.catatan.trim() !== "";
   const drafValid = draf.nama.trim() !== "" && bacaAngka(draf.harga) > 0;
@@ -111,6 +125,16 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
 
   function ubahJumlah(delta: number) {
     ubahDraf({ jumlah: Math.min(MAKS_JUMLAH, Math.max(1, draf.jumlah + delta)) });
+  }
+
+  /** Pilih saran: nama terisi, dan harga ikut terisi kalau kolom harga masih kosong. */
+  function pilihSaran(s: SaranNama) {
+    ubahDraf(
+      bacaAngka(draf.harga) === 0 && s.harga > 0
+        ? { nama: s.nama, harga: formatTitik(String(Math.round(s.harga))) }
+        : { nama: s.nama }
+    );
+    setBukaSaran(false);
   }
 
   function masukkan() {
@@ -284,14 +308,21 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2">
           <input
             aria-label="Nama bouquet"
+            aria-autocomplete="list"
+            autoComplete="off"
             autoCapitalize="words"
             placeholder="Nama bunga"
             className={cn(ISIAN, "min-w-0 flex-1")}
             value={draf.nama}
-            onChange={(e) => ubahDraf({ nama: hurufAwalKata(e.target.value) })}
+            onFocus={() => setBukaSaran(true)}
+            onBlur={() => setBukaSaran(false)}
+            onChange={(e) => {
+              ubahDraf({ nama: hurufAwalKata(e.target.value) });
+              setBukaSaran(true);
+            }}
           />
           <div className="relative w-32 shrink-0">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
@@ -306,6 +337,34 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
               onChange={(e) => ubahDraf({ harga: formatTitik(e.target.value) })}
             />
           </div>
+
+          {/* Saran nama dari katalog dan penjualan sebelumnya. pointerdown dicegah supaya kolom nama tidak kehilangan fokus sebelum saran terpilih. */}
+          {bukaSaran && saran.length > 0 && (
+            <ul
+              role="listbox"
+              aria-label="Saran nama bunga"
+              onPointerDown={(e) => e.preventDefault()}
+              className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-cream-300 bg-white p-1 shadow-lg"
+            >
+              {saran.map((s) => (
+                <li key={s.nama.toLowerCase()} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    onClick={() => pilihSaran(s)}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left active:bg-cream-100"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-ink-900">{s.nama}</span>
+                      <span className="block text-[11px] text-ink-700/60">
+                        {s.asal === "katalog" ? "Katalog" : "Pernah dijual"}
+                      </span>
+                    </span>
+                    {s.harga > 0 && <span className="shrink-0 text-sm font-extrabold text-gold-600">{rupiah(s.harga)}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {bukaCatatan || draf.catatan !== "" ? (
