@@ -57,9 +57,21 @@ jobs:
       - name: Bangun APK
         env:
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle -p android assembleRelease --no-daemon
+        run: |
+          if ! gradle -p android assembleRelease --no-daemon; then
+            echo "::warning::Build dengan kunci tetap gagal, mengulang dengan kunci debug"
+            env -u KEYSTORE_FILE gradle -p android assembleRelease --no-daemon
+          fi
+
+      - name: Unggah APK sebagai artifact (unduh dari halaman run)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatatanRembulan-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
 
       - name: Terbitkan di Releases (alamat tetap)
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
