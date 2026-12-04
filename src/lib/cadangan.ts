@@ -1,3 +1,4 @@
+import { jumlahDibayar, LABEL_STATUS, statusBayar } from "@/lib/bayar";
 import { unduh } from "@/lib/ekspor";
 import { hariIni, tanggalPendek } from "@/lib/format";
 import { nomorNota } from "@/lib/nota";
@@ -165,7 +166,7 @@ export async function pulihkan(isi: IsiCadangan): Promise<HasilPulih> {
   return { bungaBaru, penjualanBaru, pengaturan };
 }
 
-/** Unduh rekap penjualan sebagai Excel: lembar Rincian (satu baris per bunga) dan lembar Nota (satu baris per penjualan). */
+/** Unduh rekap penjualan sebagai Excel: lembar Rincian (satu baris per bunga) dan lembar Nota (satu baris per penjualan, dengan status dan jumlah dibayar). */
 export async function eksporExcel(): Promise<number> {
   const penjualan = await ambilSemuaPenjualan();
   const metode = (p: Penjualan) => (p.metode === "transfer" ? "Transfer" : "Tunai");
@@ -192,7 +193,17 @@ export async function eksporExcel(): Promise<number> {
         metode(p),
       ]);
     }
-    ringkas.push([nomorNota(p), tanggal, jam, pembeli, metode(p), qty, Number(p.total) || 0]);
+    ringkas.push([
+      nomorNota(p),
+      tanggal,
+      jam,
+      pembeli,
+      metode(p),
+      qty,
+      Number(p.total) || 0,
+      jumlahDibayar(p),
+      LABEL_STATUS[statusBayar(p)],
+    ]);
   }
 
   const blob = buatXlsx([
@@ -205,10 +216,10 @@ export async function eksporExcel(): Promise<number> {
     },
     {
       nama: "Nota",
-      judul: ["No Nota", "Tanggal", "Jam", "Pembeli", "Pembayaran", "Jumlah bunga", "Total"],
+      judul: ["No Nota", "Tanggal", "Jam", "Pembeli", "Pembayaran", "Jumlah bunga", "Total", "Dibayar", "Status"],
       baris: ringkas,
-      lebar: [18, 20, 10, 20, 12, 14, 13],
-      uang: [6],
+      lebar: [18, 20, 10, 20, 12, 14, 13, 13, 13],
+      uang: [6, 7],
     },
   ]);
   unduh(blob, `Rekap-Rembulan-${hariIni()}.xlsx`);
