@@ -1,4 +1,4 @@
-# Rembulan v1.13.0
+# Rembulan v1.14.0
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -13,25 +13,26 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 
 ## Fitur
 - Login (email dan kata sandi)
-- **Jual = halaman utama.** Catat pesanan bouquet bebas, satu bouquet per layar: nama, harga satuan, catatan maks 200 karakter, dan jumlah dengan tombol + / -. "Masukkan ke pesanan" menyimpan bouquet itu ke daftar (tampil sebagai chip yang bisa diketuk untuk diubah atau dihapus). Nama pembeli (opsional), No. HP (opsional), dan metode tunai/transfer ada langsung di halaman. Bar total dan tombol Simpan menempel di bawah (disembunyikan saat keyboard terbuka). Pesanan yang sedang dicatat tersimpan di perangkat, jadi tidak hilang saat pindah tab; tombol Kosongkan menghapusnya. Setelah Simpan muncul kartu "Baru tersimpan" dengan tombol Lihat nota
+- **Jual = halaman utama.** Catat pesanan bouquet bebas, satu bouquet per layar: nama, harga satuan, catatan maks 200 karakter, dan jumlah dengan tombol + / -. "Masukkan ke pesanan" menyimpan bouquet itu ke daftar (tampil sebagai chip yang bisa diketuk untuk diubah atau dihapus). Nama pembeli (opsional), No. HP (opsional), **status bayar** (Belum lunas = bawaan, DP, Lunas) dan metode tunai/transfer ada langsung di halaman. DP meminta nominal (lebih dari 0 dan kurang dari total); metode bayar muncul untuk DP dan Lunas. Bar total dan tombol Simpan menempel di bawah (disembunyikan saat keyboard terbuka). Pesanan yang sedang dicatat tersimpan di perangkat, jadi tidak hilang saat pindah tab; tombol Kosongkan menghapusnya. Setelah Simpan, bouquet yang namanya belum ada di Katalog otomatis ditambahkan ke Katalog (tanpa foto, harga dari pesanan; nama dicocokkan tanpa peduli huruf besar/kecil, bunga yang sudah ada tidak diubah), lalu muncul kartu "Baru tersimpan" dengan tombol Lihat nota
 - Katalog bunga: foto, nama, harga, keterangan, pencarian. Tombol **Jual** di tiap bunga memasukkannya ke pesanan (jumlah 1, naik satu kalau sudah ada) lalu pindah ke Jual
-- Riwayat penjualan per tanggal (menampilkan No. HP dan catatan); Laporan harian, 7 hari, bulanan
-- Nota struk 7 cm (kepala nota, logo, ucapan, nomor nota), bisa dibagikan atau disimpan PNG
-- Pengaturan (ikon roda gigi): kepala nota, logo, ucapan, tema, Cadangkan (JSON), Pulihkan dari cadangan, Ekspor Excel. Logo yang diatur di sini juga tampil di kepala aplikasi (kalau kosong, ikon bulan)
+- Riwayat penjualan per tanggal (menampilkan No. HP, catatan, dan status bayar; penjualan belum lunas/DP punya tombol **Lunasi tunai/transfer**); Laporan harian, 7 hari, bulanan (Tunai/Transfer = uang yang sudah diterima, "Belum dibayar" tampil kalau ada sisa; tanpa persentase omzet per bunga)
+- Nota struk 7 cm (kepala nota, logo, ucapan, nomor nota, status LUNAS atau BELUM LUNAS dengan DP dan sisa), bisa dibagikan atau disimpan PNG
+- Pengaturan (ikon roda gigi): kepala nota, logo, ucapan, tema, Cadangkan (JSON), Pulihkan dari cadangan, Ekspor Excel (lembar Nota memuat Dibayar dan Status). Logo yang diatur di sini juga tampil di kepala aplikasi (kalau kosong, ikon bulan)
 - Skeleton memuat yang mengikuti bentuk tiap halaman
 - APK Android (WebView "Catatan Rembulan"): lihat `android/README.md`
 
 ## Struktur `src/`
-- `lib/`: `tipe`, `format` (rupiah, angka, `hurufAwalKata`, tanggal WIB), `foto`, `rekap` (hitung laporan/riwayat), `supabase`, `ekspor` (nota PNG), `nota`, `tema`, `cadangan` (Cadangkan/Pulihkan/Excel), `xlsx`, `keyboard` (`useKeyboardTerbuka`), `utils` (`cn`, versi, re-export format/foto)
+- `lib/`: `tipe`, `format` (rupiah, angka, `hurufAwalKata`, tanggal WIB), `foto`, `rekap` (hitung laporan/riwayat), `bayar` (jumlah dibayar, sisa, status; `dibayar` kosong = lunas), `supabase`, `ekspor` (nota PNG), `nota`, `tema`, `cadangan` (Cadangkan/Pulihkan/Excel), `xlsx`, `keyboard` (`useKeyboardTerbuka`), `utils` (`cn`, versi, re-export format/foto)
 - `store/` (zustand): `bunga`, `penjualan`, `pengaturan` dan `pesanan` (pesanan Jual yang sedang dicatat), keduanya disimpan di `localStorage` perangkat. Semua akses Supabase lewat store, kecuali `lib/cadangan.ts` dan login (`App.tsx`, `LoginPage.tsx`).
 - `pages/`: `LoginPage`, `KatalogPage`, `JualPage`, `RiwayatPage`, `LaporanPage`, `PengaturanPage` (`.tsx`, dimuat lazy oleh `App.tsx`)
 - `components/`: `common` (termasuk `Memuat` dengan prop `bentuk`), `toast` (pembungkus `sonner`), `Nota`, `NotaDialog`, `ui/*`
 - `android/`: cangkang WebView untuk APK (bukan bagian build web)
-- `supabase/pesanan.sql`: SQL untuk v1.11.0 dan v1.12.0 (dijalankan manual di Supabase SQL Editor; aman diulang)
+- `supabase/pesanan.sql`: SQL untuk v1.11.0 dan v1.12.0; `supabase/pembayaran.sql`: SQL untuk v1.14.0 (dijalankan manual di Supabase SQL Editor; aman diulang)
 - DB Supabase: `rb_admins`, `rb_bunga`, `rb_penjualan`, `rb_penjualan_item`; bucket foto `rembulan-foto`.
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.14.0: status bayar (Belum lunas, DP, Lunas) di Jual, Riwayat (Lunasi), Nota, Laporan dan Excel; bouquet baru otomatis masuk Katalog; persentase omzet per bunga dihapus
 - v1.13.0: pesanan Jual tersimpan di store (tidak hilang saat pindah tab), tombol Jual di Katalog, bar total dan menu bawah disembunyikan saat keyboard terbuka, tombol Kosongkan
 - v1.12.0: Jual satu bouquet per layar, jumlah per bouquet (+/-), nama pembeli dan No. HP pindah ke sheet bayar
 - v1.11.0: Jual jadi halaman utama, pesanan bouquet bebas (banyak bouquet per pembeli, No. HP, catatan), logo kepala dari Pengaturan, tagline dihapus
@@ -46,7 +47,8 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - v1.2.0: nota struk 7 cm; v1.1.0: tema skeuomorphism; v1.0.0: versi pertama
 
 ## Catatan Terakhir
-- **v1.12.0 butuh SQL ulang**: jalankan lagi `supabase/pesanan.sql` di Supabase SQL Editor (aman diulang). Yang berubah hanya fungsi `rb_simpan_pesanan`: sekarang menyimpan `jumlah` per bouquet dan subtotal = harga x jumlah. Sebelum itu, jumlah di atas 1 tersimpan sebagai 1 dan total salah. (Diperiksa Agen 2 pada 2026-12-03: fungsi di database sudah versi baru, jadi SQL-nya sudah dijalankan.)
+- **v1.14.0 butuh SQL dulu**: jalankan `supabase/pembayaran.sql` di Supabase SQL Editor (aman diulang) SEBELUM memakai aplikasinya. Isinya: kolom `rb_penjualan.dibayar` dan fungsi `rb_simpan_pesanan` dengan parameter `p_dibayar` (fungsi 4 parameter lama dihapus). Tanpa SQL ini Simpan dan Laporan gagal. Penjualan lama tidak diubah: `dibayar` kosong dianggap LUNAS.
+- **v1.12.0 butuh SQL ulang**: jalankan lagi `supabase/pesanan.sql` di Supabase SQL Editor (aman diulang). Yang berubah hanya fungsi `rb_simpan_pesanan`: sekarang menyimpan `jumlah` per bouquet dan subtotal = harga x jumlah. Sebelum itu, jumlah di atas 1 tersimpan sebagai 1 dan total salah. (Diperiksa Agen 2 pada 2026-12-03: fungsi di database sudah versi baru, jadi SQL-nya sudah dijalankan.) Catatan: `pembayaran.sql` menggantikan fungsi itu, jadi urutannya pesanan.sql dulu, lalu pembayaran.sql.
 - Penjualan lama tetap tampil. Fungsi lama `rb_simpan_penjualan` tidak dipakai lagi (tidak dihapus). Nota belum menampilkan catatan dan No. HP; Riwayat sudah.
 - Titik rawan Pulihkan: kalau tabel punya kolom generated atau RLS melarang `INSERT` langsung, pemulihan gagal dengan pesan Supabase. Foto bunga tidak ikut cadangan. (Diperiksa Agen 2: tidak ada kolom generated dan tidak ada trigger di tabel `rb_*`, dan policy `ALL` untuk admin mengizinkan INSERT langsung.)
 - Sisa/ide (butuh izin pemilik repo): bouquet terakhir sebagai tombol cepat di Jual, tombol kirim nota lewat WhatsApp (No. HP sudah dicatat), pesan salah di bawah kolom isian, pencarian dan ubah di Riwayat, mode gelap, tombol keluar dan versi ke menu profil, logo di LoginPage, `store/auth.ts`. Belum diputuskan: Kunci PIN.
@@ -55,3 +57,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-04 Agen Gungsuju: workflow `.github/workflows/android-apk.yml` ditambahkan (build otomatis saat `android/`, `logo.png`, atau workflow berubah; APK terbit di Releases `apk-terbaru`). Tanda tangan memakai kunci tetap dari 2 rahasia repo: `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD` (alias `rembulan`). Sebelum rahasia diisi, build memakai kunci debug. Rahasia sudah diisi pemilik (2026-12-04); build bertanda tangan tetap dipicu lewat push ke `android/`.
 - 2026-12-04 Agen 2: workflow APK juga mengunggah APK sebagai artifact `CatatanRembulan-apk` (zip dari halaman run di tab Actions); kalau build dengan kunci tetap gagal, otomatis diulang dengan kunci debug; langkah Releases tidak lagi menggagalkan run. Run #5 gagal di langkah `android-actions/setup-android@v3` (unduh lisensi SDK), jadi langkah itu dibuang dan diganti SDK bawaan runner ubuntu-latest. Hasil run berikutnya perlu dicek.
 - 2026-12-04 Agen 2: huruf besar di depan tiap kata (`hurufAwalKata` di `lib/format.ts`) untuk Nama bunga (`KatalogPage`), Nama bouquet dan Nama pembeli (`JualPage`), diterapkan saat mengetik dan saat simpan. Data lama tidak diubah. Belum diuji di HP.
+- 2026-12-04 Agen 5: v1.14.0 sesuai permintaan pemilik (status bayar, bunga baru ke Katalog, hapus persen omzet). Baru `lib/bayar.ts`, `supabase/pembayaran.sql`; diubah `JualPage`, `RiwayatPage`, `LaporanPage`, `Nota`, `lib/rekap`, `lib/tipe`, `lib/cadangan` (Excel), `store/penjualan`, `store/pesanan`. Lunasi di Riwayat mengganti metode seluruh penjualan dengan metode pelunasan (DP dan pelunasan beda metode tidak dipisah di Laporan). Build dan tampilan belum diuji dari sini; SQL belum dijalankan dari sini.
