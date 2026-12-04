@@ -27,3 +27,5 @@ base64 -w0 rembulan.jks   # isi untuk ANDROID_KEYSTORE_BASE64
 ```
 
 Secrets yang dibaca workflow: `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD` (wajib). `ANDROID_KEY_ALIAS` (bawaan `rembulan`) dan `ANDROID_KEY_PASSWORD` (bawaan sama dengan kata sandi keystore) opsional. Simpan berkas `rembulan.jks` dan kata sandinya di tempat aman; kalau hilang, pembaruan berikutnya tidak bisa menimpa aplikasi yang sudah terpasang.
+
+Status 2026-12-04: rahasia `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD` sudah diisi pemilik repo; APK memakai kunci tetap (alias `rembulan`). Cadangan `rembulan.jks` disimpan pemilik.
