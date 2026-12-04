@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Banknote, Landmark, Loader2, Minus, Phone, Plus, ReceiptText, Trash2, User, X } from "lucide-react";
-import { bacaAngka, formatTitik, rupiah } from "@/lib/format";
+import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { useKeyboardTerbuka } from "@/lib/keyboard";
 import { cn } from "@/lib/utils";
 import type { Penjualan } from "@/lib/tipe";
@@ -57,7 +57,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
 
   /** Daftar dengan isian layar digabung (ganti yang sedang diubah, atau tambah baru). */
   function gabung(kunci: number): Bouquet[] {
-    const item: Bouquet = { kunci, ...draf, nama: draf.nama.trim(), catatan: draf.catatan.trim() };
+    const item: Bouquet = { kunci, ...draf, nama: hurufAwalKata(draf.nama.trim()), catatan: draf.catatan.trim() };
     return sedangUbah !== null ? daftar.map((b) => (b.kunci === sedangUbah ? item : b)) : [...daftar, item];
   }
 
@@ -122,11 +122,11 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     setMenyimpan(true);
     try {
       await simpanPenjualan({
-        pembeli: pembeli.trim(),
+        pembeli: hurufAwalKata(pembeli.trim()),
         noHp: hp,
         metode,
         items: akhir.map((b) => ({
-          nama: b.nama.trim(),
+          nama: hurufAwalKata(b.nama.trim()),
           harga: bacaAngka(b.harga),
           jumlah: b.jumlah,
           catatan: b.catatan.trim() || null,
@@ -224,10 +224,11 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         <div className="flex items-center gap-2">
           <input
             aria-label="Nama bouquet"
+            autoCapitalize="words"
             placeholder="Nama bunga"
             className={cn(ISIAN, "min-w-0 flex-1")}
             value={draf.nama}
-            onChange={(e) => ubahDraf({ nama: e.target.value })}
+            onChange={(e) => ubahDraf({ nama: hurufAwalKata(e.target.value) })}
           />
           <div className="relative w-32 shrink-0">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
@@ -320,10 +321,11 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
             <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-700/50" aria-hidden="true" />
             <input
               aria-label="Nama pembeli"
+              autoCapitalize="words"
               placeholder="Nama pembeli"
               className={cn(ISIAN, "pl-9")}
               value={pembeli}
-              onChange={(e) => ubah({ pembeli: e.target.value })}
+              onChange={(e) => ubah({ pembeli: hurufAwalKata(e.target.value) })}
             />
           </div>
           <div className="relative">
