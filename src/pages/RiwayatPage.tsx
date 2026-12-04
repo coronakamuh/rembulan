@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banknote, ChevronDown, Clock, Landmark, Phone, ReceiptText, Trash2 } from "lucide-react";
+import { Banknote, ChevronDown, Clock, Landmark, Pencil, Phone, ReceiptText, Trash2 } from "lucide-react";
 import { jumlahDibayar, sisaBayar, statusBayar } from "@/lib/bayar";
 import { rupiah, tanggalPendek } from "@/lib/format";
 import { kelompokPerTanggal } from "@/lib/rekap";
@@ -8,6 +8,7 @@ import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
 import { Memuat, Kosong, Konfirmasi, JudulHalaman } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
+import UbahNotaDialog from "@/components/UbahNotaDialog";
 import { useToast } from "@/components/toast";
 
 export default function RiwayatPage({ versi }: { versi: number }) {
@@ -19,6 +20,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const [hapus, setHapus] = useState<Penjualan | null>(null);
   const [nota, setNota] = useState<Penjualan | null>(null);
+  const [ubahNota, setUbahNota] = useState<Penjualan | null>(null);
   const [menghapus, setMenghapus] = useState(false);
   /** Id penjualan yang sedang dilunasi (tombol dimatikan selama proses). */
   const [melunasi, setMelunasi] = useState<string | null>(null);
@@ -87,6 +89,16 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                     minute: "2-digit",
                     hour12: false,
                   });
+                  const diubah = p.diubah_at
+                    ? new Date(p.diubah_at).toLocaleString("id-ID", {
+                        timeZone: "Asia/Jakarta",
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      })
+                    : null;
                   return (
                     <li key={p.id} className="sk-card overflow-hidden">
                       <button
@@ -167,14 +179,18 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                             </div>
                           )}
 
-                          <div className="mt-3 grid grid-cols-2 gap-2">
+                          <div className="mt-3 grid grid-cols-3 gap-2">
                             <Button variant="cream" size="sm" onClick={() => setNota(p)}>
-                              <ReceiptText className="h-4 w-4" /> Lihat nota
+                              <ReceiptText className="h-4 w-4" /> Nota
+                            </Button>
+                            <Button variant="cream" size="sm" onClick={() => setUbahNota(p)}>
+                              <Pencil className="h-4 w-4" /> Ubah
                             </Button>
                             <Button variant="ghost" size="sm" className="text-[#a44a37]" onClick={() => setHapus(p)}>
                               <Trash2 className="h-4 w-4" /> Hapus
                             </Button>
                           </div>
+                          {diubah && <p className="mt-2 text-[11px] font-medium text-ink-700/70">Terakhir diubah {diubah}</p>}
                         </div>
                       )}
                     </li>
@@ -187,6 +203,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
       )}
 
       <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
+      <UbahNotaDialog penjualan={ubahNota} onTutup={() => setUbahNota(null)} />
 
       <Konfirmasi
         buka={!!hapus}

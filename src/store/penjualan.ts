@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
-import type { InputPenjualan, LaporanRow, Metode, Penjualan, Uang } from "@/lib/tipe";
+import type { InputPenjualan, InputUbahPenjualan, LaporanRow, Metode, Penjualan, Uang } from "@/lib/tipe";
 
 interface PenjualanState {
   /** Riwayat 150 penjualan terakhir. `null` = belum dimuat. */
@@ -11,6 +11,8 @@ interface PenjualanState {
   muatLaporan: (dari: string, sampai: string) => Promise<boolean>;
   /** Simpan satu pesanan (satu pembeli, satu atau lebih bouquet) lewat fungsi database `rb_simpan_pesanan`. Melempar error kalau gagal. */
   simpan: (input: InputPenjualan) => Promise<void>;
+  /** Ubah nota yang sudah tersimpan lewat fungsi database `rb_ubah_pesanan` (satu transaksi), lalu muat ulang riwayat. Melempar error kalau gagal. */
+  ubah: (input: InputUbahPenjualan) => Promise<void>;
   /** Tandai satu penjualan lunas (dibayar = total) dengan metode pelunasan, lalu muat ulang riwayat. Melempar error kalau gagal. */
   lunasi: (id: string, total: Uang, metode: Metode) => Promise<void>;
   /** Hapus satu penjualan lalu muat ulang riwayat. Melempar error kalau gagal. */
@@ -66,6 +68,25 @@ export const usePenjualan = create<PenjualanState>((set, get) => ({
       p_dibayar: dibayar,
     });
     if (error) throw error;
+  },
+
+  async ubah({ id, pembeli, noHp, metode, dibayar, items }) {
+    const { error } = await supabase.rpc("rb_ubah_pesanan", {
+      p_id: id,
+      p_pembeli: pembeli,
+      p_no_hp: noHp,
+      p_metode: metode,
+      p_dibayar: dibayar,
+      p_items: items.map((b) => ({
+        nama: b.nama,
+        harga: b.harga,
+        jumlah: b.jumlah,
+        catatan: b.catatan,
+        bunga_id: b.bungaId ?? null,
+      })),
+    });
+    if (error) throw error;
+    await get().muatRiwayat();
   },
 
   async lunasi(id, total, metode) {

@@ -17,9 +17,10 @@ export interface Bunga {
   foto_path: string | null;
 }
 
-/** Baris tabel `rb_penjualan_item`. `catatan` baru ada sejak v1.11.0. */
+/** Baris tabel `rb_penjualan_item`. `catatan` baru ada sejak v1.11.0. `bunga_id` kosong untuk bouquet bebas. */
 export interface PenjualanItem {
   id: string;
+  bunga_id?: string | null;
   nama_bunga: string;
   jumlah: number;
   harga: Uang;
@@ -27,11 +28,15 @@ export interface PenjualanItem {
   catatan?: string | null;
 }
 
-/** Baris tabel `rb_penjualan` beserta item-nya. `no_hp` baru ada sejak v1.11.0, `dibayar` sejak v1.14.0 (kosong = lunas). */
+/**
+ * Baris tabel `rb_penjualan` beserta item-nya. `no_hp` baru ada sejak v1.11.0, `dibayar` sejak v1.14.0 (kosong = lunas),
+ * `diubah_at` sejak v1.15.0 (kosong = belum pernah diubah).
+ */
 export interface Penjualan {
   id: string;
   tanggal: string; // YYYY-MM-DD (WIB)
   created_at: string;
+  diubah_at?: string | null;
   pembeli: string | null;
   no_hp?: string | null;
   metode: Metode;
@@ -79,6 +84,8 @@ export interface InputBouquet {
   harga: number;
   jumlah: number;
   catatan: string | null;
+  /** Hanya dipakai saat mengubah nota: bunga katalog asal item (dipertahankan kalau masih ada). */
+  bungaId?: string | null;
 }
 
 /** Masukan untuk menyimpan satu pesanan: satu pembeli, satu atau lebih bouquet. `dibayar` = jumlah yang sudah dibayar (0 = belum lunas). */
@@ -88,6 +95,11 @@ export interface InputPenjualan {
   metode: Metode;
   dibayar: number;
   items: InputBouquet[];
+}
+
+/** Masukan untuk mengubah nota yang sudah tersimpan. Id, tanggal, dan jam nota tidak berubah. */
+export interface InputUbahPenjualan extends InputPenjualan {
+  id: string;
 }
 
 /** Penjualan dikelompokkan per tanggal (halaman Riwayat). */
