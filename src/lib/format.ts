@@ -19,6 +19,12 @@ export function bacaAngka(value: unknown): number {
   return digits ? Number(digits) : 0;
 }
 
+/* ---------- Teks ---------- */
+// "mawar merah" -> "Mawar Merah": huruf pertama tiap kata jadi besar, huruf lain dibiarkan
+export function hurufAwalKata(value: unknown): string {
+  return String(value ?? "").replace(/(^|\s)(\S)/gu, (_m, sp: string, ch: string) => sp + ch.toLocaleUpperCase("id-ID"));
+}
+
 /* ---------- Tanggal (zona WIB) ---------- */
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
