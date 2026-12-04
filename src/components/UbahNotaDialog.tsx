@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/toast";
 import { jumlahDibayar, statusBayar } from "@/lib/bayar";
 import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
+import { masukKeKatalog } from "@/lib/katalog";
 import { nomorNota } from "@/lib/nota";
 import type { Metode, Penjualan, StatusBayar } from "@/lib/tipe";
 import { cn } from "@/lib/utils";
@@ -125,8 +126,16 @@ function FormUbah({ penjualan, onTutup }: { penjualan: Penjualan; onTutup: () =>
       toast("Gagal menyimpan perubahan. Coba lagi.", "gagal");
       return;
     }
+
+    // Sama seperti Simpan di halaman Jual: bouquet baru di nota ini ikut masuk katalog.
+    // Yang dihitung baru hanya nama yang belum ada di nota aslinya, supaya bunga lama yang sengaja
+    // sudah dihapus dari katalog tidak muncul lagi hanya karena notanya diubah.
+    const namaAwal = new Set(penjualan.rb_penjualan_item.map((i) => hurufAwalKata(i.nama_bunga.trim()).toLowerCase()));
+    const bouquetBaru = items.filter((i) => !namaAwal.has(hurufAwalKata(i.nama.trim()).toLowerCase()));
+    const bungaBaru = await masukKeKatalog(bouquetBaru);
+
     setMenyimpan(false);
-    toast("Nota diperbarui");
+    toast(bungaBaru > 0 ? `Nota diperbarui, ${bungaBaru} bunga baru masuk katalog` : "Nota diperbarui");
     onTutup();
   }
 
