@@ -1,3 +1,4 @@
+import { jumlahDibayar } from "./bayar";
 import { tambahHari } from "./format";
 import type { Grafik, KelompokTanggal, LaporanRow, Penjualan, Ringkasan } from "./tipe";
 
@@ -23,19 +24,25 @@ export function kelompokPerTanggal(data: Penjualan[]): KelompokTanggal[] {
   return kelompok;
 }
 
-/** Hitung omzet, tunai/transfer, jumlah terjual, per hari dan per bunga. */
+/**
+ * Hitung omzet (total semua penjualan), uang yang sudah diterima per metode (tunai/transfer),
+ * sisa yang belum dibayar, jumlah terjual, per hari dan per bunga.
+ */
 export function ringkasLaporan(rows: LaporanRow[]): Ringkasan {
   let omzet = 0;
   let tunai = 0;
   let transfer = 0;
+  let belum = 0;
   let qty = 0;
   const perHari: Ringkasan["perHari"] = {};
   const perBunga: Record<string, { nama: string; jumlah: number; total: number }> = {};
   rows.forEach((p) => {
     const t = Number(p.total);
+    const bayar = jumlahDibayar(p);
     omzet += t;
-    if (p.metode === "transfer") transfer += t;
-    else tunai += t;
+    belum += t - bayar;
+    if (p.metode === "transfer") transfer += bayar;
+    else tunai += bayar;
     perHari[p.tanggal] = perHari[p.tanggal] || { tanggal: p.tanggal, nota: 0, total: 0 };
     perHari[p.tanggal].nota += 1;
     perHari[p.tanggal].total += t;
@@ -47,7 +54,7 @@ export function ringkasLaporan(rows: LaporanRow[]): Ringkasan {
     });
   });
   const bunga = Object.values(perBunga).sort((a, b) => b.total - a.total);
-  return { omzet, tunai, transfer, qty, nota: rows.length, bunga, perHari };
+  return { omzet, tunai, transfer, belum, qty, nota: rows.length, bunga, perHari };
 }
 
 /** Data grafik: satu batang per hari, hari tertinggi ditandai. */

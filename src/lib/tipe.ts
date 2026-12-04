@@ -5,6 +5,9 @@ export type Uang = number | string;
 
 export type Metode = "tunai" | "transfer";
 
+/** Status pembayaran satu penjualan, dihitung dari total dan jumlah dibayar (lihat `lib/bayar.ts`). */
+export type StatusBayar = "belum" | "dp" | "lunas";
+
 /** Baris tabel `rb_bunga`. */
 export interface Bunga {
   id: string;
@@ -24,7 +27,7 @@ export interface PenjualanItem {
   catatan?: string | null;
 }
 
-/** Baris tabel `rb_penjualan` beserta item-nya. `no_hp` baru ada sejak v1.11.0. */
+/** Baris tabel `rb_penjualan` beserta item-nya. `no_hp` baru ada sejak v1.11.0, `dibayar` sejak v1.14.0 (kosong = lunas). */
 export interface Penjualan {
   id: string;
   tanggal: string; // YYYY-MM-DD (WIB)
@@ -33,6 +36,7 @@ export interface Penjualan {
   no_hp?: string | null;
   metode: Metode;
   total: Uang;
+  dibayar?: Uang | null;
   rb_penjualan_item: PenjualanItem[];
 }
 
@@ -48,6 +52,7 @@ export interface LaporanRow {
   tanggal: string;
   metode: Metode;
   total: Uang;
+  dibayar?: Uang | null;
   rb_penjualan_item: LaporanItem[];
 }
 
@@ -76,11 +81,12 @@ export interface InputBouquet {
   catatan: string | null;
 }
 
-/** Masukan untuk menyimpan satu pesanan: satu pembeli, satu atau lebih bouquet. */
+/** Masukan untuk menyimpan satu pesanan: satu pembeli, satu atau lebih bouquet. `dibayar` = jumlah yang sudah dibayar (0 = belum lunas). */
 export interface InputPenjualan {
   pembeli: string;
   noHp: string;
   metode: Metode;
+  dibayar: number;
   items: InputBouquet[];
 }
 
@@ -104,10 +110,12 @@ export interface BungaLaporan {
   total: number;
 }
 
+/** `tunai` dan `transfer` = uang yang sudah diterima; `belum` = sisa yang belum dibayar. */
 export interface Ringkasan {
   omzet: number;
   tunai: number;
   transfer: number;
+  belum: number;
   qty: number;
   nota: number;
   bunga: BungaLaporan[];

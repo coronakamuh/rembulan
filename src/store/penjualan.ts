@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
-import type { InputPenjualan, LaporanRow, Penjualan } from "@/lib/tipe";
+import type { InputPenjualan, LaporanRow, Metode, Penjualan, Uang } from "@/lib/tipe";
 
 interface PenjualanState {
   /** Riwayat 150 penjualan terakhir. `null` = belum dimuat. */
@@ -11,6 +11,8 @@ interface PenjualanState {
   muatLaporan: (dari: string, sampai: string) => Promise<boolean>;
   /** Simpan satu pesanan (satu pembeli, satu atau lebih bouquet) lewat fungsi database `rb_simpan_pesanan`. Melempar error kalau gagal. */
   simpan: (input: InputPenjualan) => Promise<void>;
+  /** Tandai satu penjualan lunas (dibayar = total) dengan metode pelunasan, lalu muat ulang riwayat. Melempar error kalau gagal. */
+  lunasi: (id: string, total: Uang, metode: Metode) => Promise<void>;
   /** Hapus satu penjualan lalu muat ulang riwayat. Melempar error kalau gagal. */
   hapus: (id: string) => Promise<void>;
 }
@@ -42,7 +44,7 @@ export const usePenjualan = create<PenjualanState>((set, get) => ({
     set({ laporan: null });
     const { data, error } = await supabase
       .from("rb_penjualan")
-      .select("id, tanggal, metode, total, rb_penjualan_item(nama_bunga, jumlah, subtotal)")
+      .select("id, tanggal, metode, total, dibayar, rb_penjualan_item(nama_bunga, jumlah, subtotal)")
       .gte("tanggal", dari)
       .lte("tanggal", sampai)
       .order("tanggal", { ascending: true });
@@ -55,14 +57,24 @@ export const usePenjualan = create<PenjualanState>((set, get) => ({
     return true;
   },
 
-  async simpan({ pembeli, noHp, metode, items }) {
+  async simpan({ pembeli, noHp, metode, dibayar, items }) {
     const { error } = await supabase.rpc("rb_simpan_pesanan", {
       p_pembeli: pembeli,
       p_no_hp: noHp,
       p_metode: metode,
       p_items: items,
+      p_dibayar: dibayar,
     });
     if (error) throw error;
+  },
+
+  async lunasi(id, total, metode) {
+    const { error } = await supabase
+      .from("rb_penjualan")
+      .update({ dibayar: Number(total), metode })
+      .eq("id", id);
+    if (error) throw error;
+    await get().muatRiwayat();
   },
 
   async hapus(id) {

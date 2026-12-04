@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { formatTitik } from "@/lib/format";
-import type { Metode } from "@/lib/tipe";
+import type { Metode, StatusBayar } from "@/lib/tipe";
 
 export const MAKS_JUMLAH = 99;
 
@@ -38,7 +38,12 @@ interface Isi {
   bukaCatatan: boolean;
   pembeli: string;
   noHp: string;
+  /** Metode bayar; dipakai kalau status `dp` atau `lunas`. */
   metode: Metode;
+  /** Status pembayaran pesanan ini. Bawaan `belum`. */
+  status: StatusBayar;
+  /** Jumlah DP sebagai teks berformat titik; dipakai kalau status `dp`. */
+  dp: string;
 }
 
 interface Pesanan extends Isi {
@@ -46,7 +51,7 @@ interface Pesanan extends Isi {
   ubahDraf: (bagian: Partial<Draf>) => void;
   /** Kosongkan isian bouquet di layar (daftar pesanan tetap). */
   kosongkanForm: () => void;
-  /** Kosongkan semuanya: daftar, isian, pembeli, No. HP, metode bayar. */
+  /** Kosongkan semuanya: daftar, isian, pembeli, No. HP, status dan metode bayar. */
   reset: () => void;
   /**
    * Tambahkan satu bunga dari Katalog ke pesanan (jumlah 1; kalau sudah ada, jumlahnya naik satu).
@@ -63,6 +68,8 @@ const awal = (): Isi => ({
   pembeli: "",
   noHp: "",
   metode: "tunai",
+  status: "belum",
+  dp: "",
 });
 
 /**
@@ -110,6 +117,8 @@ export const usePesanan = create<Pesanan>()(
         pembeli: s.pembeli,
         noHp: s.noHp,
         metode: s.metode,
+        status: s.status,
+        dp: s.dp,
       }),
     }
   )
