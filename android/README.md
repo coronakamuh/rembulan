@@ -26,4 +26,4 @@ keytool -genkeypair -v -keystore rembulan.jks -alias rembulan -keyalg RSA -keysi
 base64 -w0 rembulan.jks   # isi untuk ANDROID_KEYSTORE_BASE64
 ```
 
-Secrets yang dibaca workflow: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Simpan berkas `rembulan.jks` dan kata sandinya di tempat aman; kalau hilang, pembaruan berikutnya tidak bisa menimpa aplikasi yang sudah terpasang.
+Secrets yang dibaca workflow: `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD` (wajib). `ANDROID_KEY_ALIAS` (bawaan `rembulan`) dan `ANDROID_KEY_PASSWORD` (bawaan sama dengan kata sandi keystore) opsional. Simpan berkas `rembulan.jks` dan kata sandinya di tempat aman; kalau hilang, pembaruan berikutnya tidak bisa menimpa aplikasi yang sudah terpasang.
