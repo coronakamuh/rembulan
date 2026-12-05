@@ -279,7 +279,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const lihatHp = bukaHp || noHp !== "";
 
   return (
-    <div className="pb-28">
+    <div className="flex min-h-[calc(100dvh-13.25rem)] flex-col pb-10">
       {(daftar.length > 0 || drafTerisi) && (
         <div className="mb-2 flex justify-end">
           <button
@@ -401,9 +401,9 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <Button
-              variant="cream"
+              variant="ghost"
               size="icon"
-              className="h-10 w-10 rounded-full"
+              className="h-10 w-10 rounded-full border border-gold-400/70 text-gold-600 disabled:border-gold-400/40 disabled:text-gold-600/40"
               onClick={() => ubahJumlah(-1)}
               disabled={draf.jumlah <= 1}
               aria-label="Kurangi jumlah"
@@ -458,7 +458,11 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
           )}
         </div>
 
-        <Button variant="cream" className="w-full" onClick={masukkan}>
+        <Button
+          variant="ghost"
+          className="w-full border border-gold-400 text-gold-600 hover:bg-gold-100/60 active:bg-gold-100"
+          onClick={masukkan}
+        >
           <Plus className="h-4 w-4" /> {sedangUbah !== null ? "Simpan perubahan" : "Masukkan ke pesanan"}
         </Button>
         {sedangUbah !== null && (
@@ -469,7 +473,8 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       </section>
 
       {/* Pembeli dan pembayaran: dipisah garis tipis, tanpa kartu */}
-      <section className="mt-5 space-y-3 border-t border-cream-300/70 pt-4">
+      <div className="min-h-5 flex-1" aria-hidden="true" />
+      <section className="space-y-3 border-t border-cream-300/70 pt-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink-900">Pembeli</h2>
           {!lihatHp && (
@@ -550,10 +555,16 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
       {!keyboardTerbuka && (
         <div className="fixed inset-x-0 bottom-[76px] z-30 mx-auto w-full max-w-md px-3">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-cream-300 bg-cream-50/95 p-3 shadow-md backdrop-blur">
-            <div className="pl-1">
-              <p className="text-xs font-semibold text-ink-700">{jumlahBouquet} bouquet</p>
-              <p className="font-display text-2xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
-            </div>
+            {jumlahBouquet === 0 ? (
+              <p className="max-w-[10rem] pl-1 text-xs font-semibold leading-snug text-ink-700">
+                Isi nama dan harga bunga dulu
+              </p>
+            ) : (
+              <div className="pl-1">
+                <p className="text-xs font-semibold text-ink-700">{jumlahBouquet} bouquet</p>
+                <p className="font-display text-2xl font-bold leading-tight text-ink-900">{rupiah(total)}</p>
+              </div>
+            )}
             <Button onClick={simpan} disabled={menyimpan || (daftar.length === 0 && !drafValid)}>
               {menyimpan && <Loader2 className="h-4 w-4 animate-spin" />}
               Simpan

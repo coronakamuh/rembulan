@@ -127,13 +127,13 @@ function LogoMerek() {
         src={logoDipakai(logo)}
         alt=""
         onError={() => setGagal(true)}
-        className="h-12 w-auto max-w-[112px] shrink-0 object-contain"
+        className="h-9 w-auto max-w-[84px] shrink-0 object-contain"
       />
     );
   }
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
-      <Moon className="h-6 w-6 text-white" strokeWidth={1.8} aria-hidden="true" />
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 shadow-[0_6px_16px_-6px_rgba(160,120,30,0.55)]">
+      <Moon className="h-5 w-5 text-white" strokeWidth={1.8} aria-hidden="true" />
     </span>
   );
 }
@@ -171,14 +171,14 @@ function Beranda() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
       <header
-        className="sk-header sticky top-0 z-30 px-4 pb-4"
-        // Jarak atas 20px ditambah area aman layar (takik), supaya logo tidak mepet tepi atas.
+        className="sk-header sticky top-0 z-30 px-4 pb-3"
+        // Jarak atas 12px ditambah area aman layar (takik), supaya logo tidak mepet tepi atas.
         // Kelas pt-safe tidak dipakai di sini karena menimpa padding atas.
-        style={{ paddingTop: "calc(max(env(safe-area-inset-top), 0px) + 20px)" }}
+        style={{ paddingTop: "calc(max(env(safe-area-inset-top), 0px) + 12px)" }}
       >
         <div className="flex items-center gap-3">
           <LogoMerek />
-          <h1 className="flex min-w-0 flex-1 items-center text-xl font-bold leading-tight tracking-tight">
+          <h1 className="flex min-w-0 flex-1 items-center text-lg font-bold leading-tight tracking-tight">
             <span className="truncate bg-gradient-to-r from-ink-900 to-gold-600 bg-clip-text text-transparent">
               {APP_NAME}
             </span>
@@ -189,12 +189,11 @@ function Beranda() {
             onClick={togelPengaturan}
             aria-label={diPengaturan ? "Tutup pengaturan" : "Pengaturan"}
             aria-current={diPengaturan ? "page" : undefined}
-            className={cn(diPengaturan && "bg-gold-100 text-ink-900 hover:bg-gold-100")}
+            className={cn("h-9 w-9", diPengaturan && "bg-gold-100 text-ink-900 hover:bg-gold-100")}
           >
             <Settings className="h-5 w-5" />
           </Button>
         </div>
-        <div className="mt-4 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true" />
       </header>
 
       <main className="flex-1 px-4 pb-32 pt-5">
