@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { tanggalPendek } from "@/lib/utils";
 import { jumlahDibayar, statusBayar } from "@/lib/bayar";
-import { kepalaNota, nomorNota } from "@/lib/nota";
+import { kepalaNota } from "@/lib/nota";
 import { usePengaturan } from "@/store/pengaturan";
 import type { Penjualan } from "@/lib/tipe";
 
@@ -88,10 +88,6 @@ const Nota = forwardRef<HTMLDivElement, { penjualan: Penjualan }>(function Nota(
 
       <Garis char="=" />
       <div className="py-0.5">
-        <div className="flex">
-          <span className="w-16 shrink-0">No</span>
-          <span className="break-all">: {nomorNota(penjualan)}</span>
-        </div>
         <div className="flex">
           <span className="w-16 shrink-0">Tanggal</span>
           <span>: {tanggalPendek(penjualan.tanggal)}</span>

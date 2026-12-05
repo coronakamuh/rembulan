@@ -6,7 +6,6 @@ import { useToast } from "@/components/toast";
 import { jumlahDibayar, statusBayar } from "@/lib/bayar";
 import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { masukKeKatalog } from "@/lib/katalog";
-import { nomorNota } from "@/lib/nota";
 import type { Metode, Penjualan, StatusBayar } from "@/lib/tipe";
 import { cn } from "@/lib/utils";
 import { usePenjualan } from "@/store/penjualan";
@@ -142,7 +141,7 @@ function FormUbah({ penjualan, onTutup }: { penjualan: Penjualan; onTutup: () =>
   return (
     <>
       <DialogTitle>Ubah nota</DialogTitle>
-      <DialogDescription>{nomorNota(penjualan)} · nomor, tanggal, dan jam nota tidak berubah.</DialogDescription>
+      <DialogDescription>Tanggal dan jam nota tidak berubah.</DialogDescription>
 
       <div className="mt-4 space-y-3">
         <div className="grid grid-cols-2 gap-2">

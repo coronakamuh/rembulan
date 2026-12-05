@@ -1,4 +1,4 @@
-# Rembulan v1.17.0
+# Rembulan v1.17.1
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -32,6 +32,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.17.1: nomor nota tidak lagi tampil di nota dan di dialog Ubah nota (fungsi `nomorNota` tetap ada dan masih dipakai kolom nomor di Ekspor Excel)
 - v1.17.0: tampilan awal Jual dirapikan (kolom Pembeli menempel ke bawah dekat jempol, "Masukkan ke pesanan" jadi tombol garis emas, bar bawah menampilkan petunjuk saat kosong, tombol kurang berbingkai tipis); kepala aplikasi diperkecil tanpa garis pemisah
 - v1.16.1: lembar/dialog (Ubah nota dan lainnya) tanpa garis putus-putus karena ikut tergulung saat scroll dan terlihat terpotong di atas
 - v1.16.0: halaman Jual dibuat lebih minimalis (tanpa judul dan kartu, harga dan jumlah satu baris, No. HP muncul lewat "+ No. HP", pilihan status dan metode datar); logika dan penyimpanan tidak berubah
@@ -65,3 +66,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-05 Agen Gungsuju: v1.16.0, hanya tampilan `pages/JualPage.tsx` (JSX di akhir berkas + komponen kecil `Pilihan`, state lokal `bukaHp`); `store/pesanan.ts` dan logika simpan tidak disentuh. Build belum diuji dari sini (tanpa npm), cek tampilan Jual di HP.
 - 2026-12-05 Agen Gungsuju: v1.16.1, hanya `index.css` (`.sk-sheet::after { display: none }`). Penyebab: `::after` absolut di dalam lembar yang overflow-y-auto ikut tergulung. Kalau garis putus-putus mau dikembalikan, bungkus isi lembar dengan pembungkus scroll terpisah.
 - 2026-12-05 Agen Gungsuju: v1.17.0 (tampilan saja). Diubah `pages/JualPage.tsx` (tata letak flex, tinggi minimal `calc(100dvh-13.25rem)` = tinggi layar dikurangi kepala dan menu, perlu dicek di HP lain) dan `App.tsx` (kepala: logo `h-9`, tombol roda gigi `h-9`, garis pemisah dihapus, berlaku di semua tab). Logika tidak disentuh. Build belum diuji dari sini.
+- 2026-12-05 Agen Gungsuju: v1.17.1, hanya `components/Nota.tsx` (baris No dihapus) dan `UbahNotaDialog.tsx` (teks). `lib/nota.ts` dan Ekspor Excel tidak diubah.
