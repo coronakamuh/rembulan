@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Banknote, Landmark, Loader2, Minus, Plus, Trash2, X } from "lucide-react";
+import { Banknote, ChevronRight, Landmark, Loader2, Minus, Plus, Trash2, X } from "lucide-react";
 import { bacaAngka, formatTitik, hurufAwalKata, rupiah } from "@/lib/format";
 import { useKeyboardTerbuka } from "@/lib/keyboard";
 import { saranNama, type SaranNama } from "@/lib/saran";
@@ -160,6 +160,10 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   const total = pratinjau.reduce((t, b) => t + subtotal(b), 0);
   const jumlahBouquet = pratinjau.reduce((n, b) => n + b.jumlah, 0);
   const dpAngka = bacaAngka(dp);
+
+  // Ringkasan daftar "Dalam pesanan": hanya bouquet yang sudah dimasukkan (isian layar tidak ikut)
+  const totalDaftar = daftar.reduce((t, b) => t + subtotal(b), 0);
+  const jumlahDaftar = daftar.reduce((n, b) => n + b.jumlah, 0);
 
   function ubahJumlah(delta: number) {
     ubahDraf({ jumlah: Math.min(MAKS_JUMLAH, Math.max(1, draf.jumlah + delta)) });
@@ -454,14 +458,14 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         )}
       </section>
 
-      {/* Bouquet yang sudah masuk pesanan: daftar ke bawah (bukan chip geser), ketuk baris untuk mengubah */}
+      {/* Bouquet yang sudah masuk pesanan: satu blok, baris dipisah garis tipis; harga satuan di bawah nama, total di ujung */}
       {daftar.length > 0 && (
         <section className="mt-5" aria-label="Bouquet dalam pesanan">
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="text-sm font-bold text-ink-900">Dalam pesanan</h2>
-            <span className="text-[11px] font-medium text-ink-700/70">Ketuk untuk ubah</span>
+            <span className="text-[11px] font-medium text-ink-700/70">{jumlahDaftar} bouquet</span>
           </div>
-          <ul className="space-y-2">
+          <ul className="divide-y divide-cream-300/70 overflow-hidden rounded-xl bg-cream-100">
             {daftar.map((b) => (
               <li key={b.kunci}>
                 <button
@@ -469,20 +473,26 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
                   onClick={() => bukaItem(b)}
                   aria-pressed={sedangUbah === b.kunci}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-xl bg-cream-100 px-3.5 py-2.5 text-left",
-                    sedangUbah === b.kunci && "ring-2 ring-gold-400"
+                    "flex w-full items-center gap-2 px-3.5 py-2.5 text-left",
+                    sedangUbah === b.kunci && "ring-2 ring-inset ring-gold-400"
                   )}
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink-900">
                       {b.nama} × {b.jumlah}
                     </span>
+                    <span className="block text-xs text-ink-700/70">{rupiah(bacaAngka(b.harga))}</span>
                     {b.catatan && <span className="block truncate text-xs text-ink-700/70">{b.catatan}</span>}
                   </span>
                   <span className="shrink-0 text-sm font-extrabold text-ink-900">{rupiah(subtotal(b))}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-ink-700/60" aria-hidden="true" />
                 </button>
               </li>
             ))}
+            <li className="flex items-center justify-between bg-cream-300/40 px-3.5 py-2.5 text-sm font-extrabold text-ink-900">
+              <span>Total</span>
+              <span>{rupiah(totalDaftar)}</span>
+            </li>
           </ul>
         </section>
       )}
