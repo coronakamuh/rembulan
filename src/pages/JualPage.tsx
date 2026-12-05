@@ -306,16 +306,18 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </div>
       )}
 
-      {/* Bouquet yang sedang diisi: nama, lalu harga dan jumlah satu baris */}
-      <section className="space-y-3">
+      {/* Bouquet yang sedang diisi: dibungkus kartu; nama, lalu harga dan jumlah satu baris */}
+      <section className="space-y-3 rounded-2xl border border-cream-300 bg-cream-50 p-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink-900">
             {sedangUbah !== null ? "Ubah bouquet" : daftar.length === 0 ? "Bouquet" : `Bouquet ke-${daftar.length + 1}`}
           </h2>
-          {sedangUbah !== null && (
+          {sedangUbah !== null ? (
             <button type="button" onClick={kosongkanForm} className="text-xs font-semibold text-ink-700">
               Batal
             </button>
+          ) : (
+            drafTerisi && <span className="text-[11px] font-medium text-ink-700/70">Belum dimasukkan</span>
           )}
         </div>
 
