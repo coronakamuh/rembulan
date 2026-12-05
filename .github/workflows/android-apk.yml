@@ -1,4 +1,4 @@
-name: Build APK Catatan Rembulan
+name: Build APK Rembulan Florist
 
 on:
   push:
@@ -37,10 +37,10 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Buat ikon dari logo.png
+      - name: Buat ikon bulat dari logo.png
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq imagemagick
+          sudo apt-get install -y -qq imagemagick python3-pil
           bash android/buat-ikon.sh
 
       - name: Siapkan kunci tanda tangan (kalau rahasia tersedia)
@@ -66,12 +66,13 @@ jobs:
             echo "::warning::Build dengan kunci tetap gagal, mengulang dengan kunci debug"
             env -u KEYSTORE_FILE gradle -p android assembleRelease --no-daemon
           fi
+          cp android/app/build/outputs/apk/release/app-release.apk RembulanFlorist.apk
 
       - name: Unggah APK sebagai artifact (unduh dari halaman run)
         uses: actions/upload-artifact@v4
         with:
-          name: CatatanRembulan-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: RembulanFlorist-apk
+          path: RembulanFlorist.apk
           if-no-files-found: error
 
       - name: Terbitkan di Releases (alamat tetap)
@@ -79,8 +80,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk CatatanRembulan.apk
           gh release delete apk-terbaru --cleanup-tag --yes || true
-          gh release create apk-terbaru CatatanRembulan.apk \
-            --title "Catatan Rembulan (APK terbaru)" \
+          gh release create apk-terbaru RembulanFlorist.apk \
+            --title "Rembulan Florist (APK terbaru)" \
             --notes "Dibangun otomatis dari commit ${GITHUB_SHA::7}."
