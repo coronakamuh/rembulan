@@ -18,6 +18,7 @@ import { usePengaturan } from "@/store/pengaturan";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/toast";
 import { Memuat } from "@/components/common";
+import BatasGalat from "@/components/BatasGalat";
 import LoginPage from "@/pages/LoginPage";
 
 // Halaman dimuat saat dibuka saja, supaya layar pertama cepat tampil di HP
@@ -198,13 +199,15 @@ function Beranda() {
 
       <main className="flex-1 px-4 pb-32 pt-5">
         <div key={tab} className="rb-pop">
-          <Suspense fallback={<Memuat />}>
-            {tab === "jual" && <JualPage onTersimpan={() => setVersiData((v) => v + 1)} />}
-            {tab === "katalog" && <KatalogPage />}
-            {tab === "riwayat" && <RiwayatPage versi={versiData} />}
-            {tab === "laporan" && <LaporanPage versi={versiData} />}
-            {tab === "pengaturan" && <PengaturanPage />}
-          </Suspense>
+          <BatasGalat key={tab}>
+            <Suspense fallback={<Memuat />}>
+              {tab === "jual" && <JualPage onTersimpan={() => setVersiData((v) => v + 1)} />}
+              {tab === "katalog" && <KatalogPage />}
+              {tab === "riwayat" && <RiwayatPage versi={versiData} />}
+              {tab === "laporan" && <LaporanPage versi={versiData} />}
+              {tab === "pengaturan" && <PengaturanPage />}
+            </Suspense>
+          </BatasGalat>
         </div>
       </main>
 
