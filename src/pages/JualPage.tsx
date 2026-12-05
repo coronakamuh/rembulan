@@ -9,15 +9,13 @@ import { useBunga } from "@/store/bunga";
 import { usePenjualan } from "@/store/penjualan";
 import { MAKS_JUMLAH, kunciBaru, usePesanan, type Bouquet } from "@/store/pesanan";
 import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Konfirmasi } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
 import { useToast } from "@/components/toast";
 
 const MAKS_CATATAN = 200;
-
-/** Isian tanpa kotak tebal: latar krem lembut, tanpa garis. Label diganti placeholder dan aria-label. */
-const ISIAN =
-  "w-full rounded-xl bg-cream-100 px-3 py-3 text-ink-900 outline-none placeholder:text-ink-700/50 focus:ring-2 focus:ring-gold-400/60";
 
 const STATUS: { id: StatusBayar; label: string }[] = [
   { id: "belum", label: "Belum lunas" },
@@ -59,7 +57,7 @@ function hpValid(hp: string): boolean {
   return hp === "" || /^\+?\d{9,15}$/.test(hp);
 }
 
-/** Pilihan satu dari beberapa, tampil datar: latar krem lembut, yang aktif putih. */
+/** Pilihan satu dari beberapa, bentuknya sama dengan kolom isian (`sk-inset`); yang aktif disorot. */
 function Pilihan<T extends string>({
   nilai,
   pilihan,
@@ -74,23 +72,34 @@ function Pilihan<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex gap-1 rounded-xl bg-cream-100 p-1", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("sk-inset sk-seg", className)}>
       {pilihan.map((p) => (
         <button
           key={p.id}
           type="button"
           role="radio"
           aria-checked={nilai === p.id}
+          data-active={nilai === p.id}
+          className="sk-seg-item flex items-center justify-center gap-1.5"
           onClick={() => onPilih(p.id)}
-          className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors",
-            nilai === p.id ? "bg-white text-ink-900 shadow-sm" : "text-ink-700"
-          )}
         >
           {p.ikon}
           {p.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Kepala kartu: judul tebal dan keterangan kecil, sama seperti kartu di halaman Pengaturan. */
+function KepalaKartu({ judul, teks, aksi }: { judul: string; teks?: string; aksi?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h3 className="text-base font-bold text-ink-900">{judul}</h3>
+        {teks && <p className="mt-0.5 text-[13px] text-ink-700">{teks}</p>}
+      </div>
+      {aksi}
     </div>
   );
 }
@@ -343,138 +352,148 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </div>
       )}
 
-      {/* Bouquet yang sedang diisi: dibungkus kartu; nama, lalu harga dan jumlah satu baris */}
-      <section className="space-y-3 rounded-2xl border border-cream-300 bg-cream-50 p-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink-900">
-            {sedangUbah !== null ? "Ubah bouquet" : daftar.length === 0 ? "Bouquet" : `Bouquet ke-${daftar.length + 1}`}
-          </h2>
-          {sedangUbah !== null ? (
-            <button type="button" onClick={kosongkanForm} className="text-xs font-semibold text-ink-700">
-              Batal
-            </button>
-          ) : (
-            drafTerisi && <span className="text-[11px] font-medium text-ink-700/70">Belum dimasukkan</span>
-          )}
-        </div>
+      {/* Bouquet yang sedang diisi: kartu bergaya Pengaturan (judul, keterangan, label di atas tiap kolom) */}
+      <section className="sk-card space-y-4 p-4">
+        <KepalaKartu
+          judul={sedangUbah !== null ? "Ubah bouquet" : daftar.length === 0 ? "Bouquet" : `Bouquet ke-${daftar.length + 1}`}
+          teks={
+            sedangUbah !== null
+              ? "Ubah isinya lalu simpan perubahan."
+              : drafTerisi
+                ? "Belum dimasukkan ke pesanan."
+                : "Isi nama, harga, dan jumlah, lalu masukkan ke pesanan."
+          }
+          aksi={
+            sedangUbah !== null ? (
+              <button type="button" onClick={kosongkanForm} className="shrink-0 py-1 text-xs font-semibold text-ink-700">
+                Batal
+              </button>
+            ) : undefined
+          }
+        />
 
-        <div className="relative">
-          <input
-            aria-label="Nama bouquet"
-            aria-autocomplete="list"
-            autoComplete="off"
-            autoCapitalize="words"
-            placeholder="Nama bunga"
-            className={ISIAN}
-            value={draf.nama}
-            onBlur={() => setBukaSaran(false)}
-            onChange={(e) => {
-              ubahDraf({ nama: hurufAwalKata(e.target.value) });
-              setBukaSaran(true);
-            }}
-          />
-
-          {/* Saran nama dari katalog dan penjualan sebelumnya. Muncul hanya setelah ada ketikan (tidak saat kolom baru diketuk). pointerdown dicegah supaya kolom nama tidak kehilangan fokus sebelum saran terpilih. */}
-          {bukaSaran && draf.nama.trim() !== "" && saran.length > 0 && (
-            <ul
-              role="listbox"
-              aria-label="Saran nama bunga"
-              onPointerDown={(e) => e.preventDefault()}
-              className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-cream-300 bg-white p-1 shadow-lg"
-            >
-              {saran.map((s) => (
-                <li key={s.nama.toLowerCase()} role="option" aria-selected={false}>
-                  <button
-                    type="button"
-                    onClick={() => pilihSaran(s)}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left active:bg-cream-100"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-ink-900">{s.nama}</span>
-                      <span className="block text-[11px] text-ink-700/60">
-                        {s.asal === "katalog" ? "Katalog" : "Pernah dijual"}
-                      </span>
-                    </span>
-                    {s.harga > 0 && <span className="shrink-0 text-sm font-extrabold text-gold-600">{rupiah(s.harga)}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
-              Rp
-            </span>
-            <input
-              aria-label="Harga satuan"
-              inputMode="numeric"
-              placeholder="Harga"
-              className={cn(ISIAN, "pl-9 text-right")}
-              value={draf.harga}
-              onChange={(e) => ubahDraf({ harga: formatTitik(e.target.value) })}
+        <div>
+          <Label htmlFor="jl-nama">Nama bouquet</Label>
+          <div className="relative">
+            <Input
+              id="jl-nama"
+              aria-autocomplete="list"
+              autoComplete="off"
+              autoCapitalize="words"
+              placeholder="Contoh: Mawar Merah"
+              value={draf.nama}
+              onBlur={() => setBukaSaran(false)}
+              onChange={(e) => {
+                ubahDraf({ nama: hurufAwalKata(e.target.value) });
+                setBukaSaran(true);
+              }}
             />
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 rounded-full border border-gold-400/70 text-gold-600 disabled:border-gold-400/40 disabled:text-gold-600/40"
-              onClick={() => ubahJumlah(-1)}
-              disabled={draf.jumlah <= 1}
-              aria-label="Kurangi jumlah"
-            >
-              <Minus className="h-4 w-4" />
-            </Button>
-            <span className="w-8 text-center font-display text-xl font-bold text-ink-900" aria-live="polite">
-              {draf.jumlah}
-            </span>
-            <Button
-              size="icon"
-              className="h-10 w-10 rounded-full"
-              onClick={() => ubahJumlah(1)}
-              disabled={draf.jumlah >= MAKS_JUMLAH}
-              aria-label="Tambah jumlah"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
+
+            {/* Saran nama dari katalog dan penjualan sebelumnya. Muncul hanya setelah ada ketikan (tidak saat kolom baru diketuk). pointerdown dicegah supaya kolom nama tidak kehilangan fokus sebelum saran terpilih. */}
+            {bukaSaran && draf.nama.trim() !== "" && saran.length > 0 && (
+              <ul
+                role="listbox"
+                aria-label="Saran nama bunga"
+                onPointerDown={(e) => e.preventDefault()}
+                className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-2xl border border-cream-300 bg-white p-1 shadow-lg"
+              >
+                {saran.map((s) => (
+                  <li key={s.nama.toLowerCase()} role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      onClick={() => pilihSaran(s)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left active:bg-cream-100"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-ink-900">{s.nama}</span>
+                        <span className="block text-[11px] text-ink-700/60">
+                          {s.asal === "katalog" ? "Katalog" : "Pernah dijual"}
+                        </span>
+                      </span>
+                      {s.harga > 0 && <span className="shrink-0 text-sm font-extrabold text-gold-600">{rupiah(s.harga)}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
-        <div className="flex items-start justify-between gap-3">
-          {bukaCatatan || draf.catatan !== "" ? (
-            <div className="min-w-0 flex-1">
-              <textarea
-                aria-label="Catatan"
-                autoFocus={bukaCatatan && draf.catatan === ""}
-                rows={2}
-                maxLength={MAKS_CATATAN}
-                placeholder="Catatan"
-                className={cn(ISIAN, "resize-none")}
-                value={draf.catatan}
-                onChange={(e) => ubahDraf({ catatan: e.target.value.slice(0, MAKS_CATATAN) })}
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="jl-harga">Harga satuan</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
+                Rp
+              </span>
+              <Input
+                id="jl-harga"
+                inputMode="numeric"
+                placeholder="0"
+                className="pl-11 text-right"
+                value={draf.harga}
+                onChange={(e) => ubahDraf({ harga: formatTitik(e.target.value) })}
               />
-              {draf.catatan.length > 0 && (
-                <p className="mt-1 text-right text-[11px] font-medium text-ink-700/70">
-                  {draf.catatan.length}/{MAKS_CATATAN}
-                </p>
-              )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => ubah({ bukaCatatan: true })}
-              className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-gold-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Catatan
-            </button>
-          )}
-          {drafValid && draf.jumlah > 1 && (
-            <p className="shrink-0 py-1 text-sm font-extrabold text-gold-600">{rupiah(subtotal(draf))}</p>
-          )}
+          </div>
+          <div className="shrink-0">
+            <Label>Jumlah</Label>
+            <div className="flex h-12 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 rounded-full border border-gold-400/70 text-gold-600 disabled:border-gold-400/40 disabled:text-gold-600/40"
+                onClick={() => ubahJumlah(-1)}
+                disabled={draf.jumlah <= 1}
+                aria-label="Kurangi jumlah"
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <span className="w-8 text-center font-display text-xl font-bold text-ink-900" aria-live="polite">
+                {draf.jumlah}
+              </span>
+              <Button
+                size="icon"
+                className="h-10 w-10 rounded-full"
+                onClick={() => ubahJumlah(1)}
+                disabled={draf.jumlah >= MAKS_JUMLAH}
+                aria-label="Tambah jumlah"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
+        {drafValid && draf.jumlah > 1 && (
+          <p className="-mt-2 text-right text-sm font-extrabold text-gold-600">Subtotal {rupiah(subtotal(draf))}</p>
+        )}
+
+        {bukaCatatan || draf.catatan !== "" ? (
+          <div>
+            <Label htmlFor="jl-catatan">Catatan</Label>
+            <Textarea
+              id="jl-catatan"
+              autoFocus={bukaCatatan && draf.catatan === ""}
+              maxLength={MAKS_CATATAN}
+              placeholder="Contoh: kartu ucapan, warna pita"
+              value={draf.catatan}
+              onChange={(e) => ubahDraf({ catatan: e.target.value.slice(0, MAKS_CATATAN) })}
+            />
+            {draf.catatan.length > 0 && (
+              <p className="mt-1 text-right text-[11px] font-medium text-ink-700/70">
+                {draf.catatan.length}/{MAKS_CATATAN}
+              </p>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => ubah({ bukaCatatan: true })}
+            className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-gold-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Catatan
+          </button>
+        )}
 
         <Button
           variant="ghost"
@@ -492,12 +511,9 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
 
       {/* Bouquet yang sudah masuk pesanan: satu blok, baris dipisah garis tipis; harga satuan di bawah nama, total di ujung */}
       {daftar.length > 0 && (
-        <section className="mt-5" aria-label="Bouquet dalam pesanan">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-sm font-bold text-ink-900">Dalam pesanan</h2>
-            <span className="text-[11px] font-medium text-ink-700/70">{jumlahDaftar} bouquet</span>
-          </div>
-          <ul className="divide-y divide-cream-300/70 overflow-hidden rounded-xl bg-cream-100">
+        <section className="sk-card mt-5 space-y-3 p-4" aria-label="Bouquet dalam pesanan">
+          <KepalaKartu judul="Dalam pesanan" teks={`${jumlahDaftar} bouquet. Ketuk baris untuk mengubah atau menghapus.`} />
+          <ul className="divide-y divide-cream-300/70 overflow-hidden rounded-2xl bg-cream-100">
             {daftar.map((b) => (
               <li key={b.kunci}>
                 <button
@@ -529,84 +545,100 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
         </section>
       )}
 
-      {/* Pembeli dan pembayaran: dipisah garis tipis, tanpa kartu */}
+      {/* Pembeli dan pembayaran: dua kartu di bagian bawah, dekat jempol */}
       <div className="min-h-5 flex-1" aria-hidden="true" />
-      <section className="space-y-3 border-t border-cream-300/70 pt-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink-900">Pembeli</h2>
-          {!lihatHp && (
-            <button
-              type="button"
-              onClick={() => setBukaHp(true)}
-              className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-gold-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> No. HP
-            </button>
-          )}
-        </div>
-
-        <input
-          aria-label="Nama pembeli"
-          autoCapitalize="words"
-          placeholder="Nama pembeli (boleh kosong)"
-          className={ISIAN}
-          value={pembeli}
-          onChange={(e) => ubah({ pembeli: hurufAwalKata(e.target.value) })}
-        />
-        {lihatHp && (
-          <input
-            aria-label="No. HP"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="No. HP"
-            className={ISIAN}
-            value={noHp}
-            onChange={(e) => ubah({ noHp: e.target.value.replace(/[^\d+\s-]/g, "") })}
+      <div className="space-y-5">
+        <section className="sk-card space-y-4 p-4">
+          <KepalaKartu
+            judul="Pembeli"
+            teks="Boleh dikosongkan."
+            aksi={
+              !lihatHp ? (
+                <button
+                  type="button"
+                  onClick={() => setBukaHp(true)}
+                  className="inline-flex shrink-0 items-center gap-1 py-1 text-xs font-semibold text-gold-600"
+                >
+                  <Plus className="h-3.5 w-3.5" /> No. HP
+                </button>
+              ) : undefined
+            }
           />
-        )}
 
-        <Pilihan label="Status pembayaran" nilai={status} pilihan={STATUS} onPilih={(id) => ubah({ status: id })} />
-
-        {status === "dp" && (
           <div>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
-                Rp
-              </span>
-              <input
-                aria-label="Jumlah DP"
-                inputMode="numeric"
-                placeholder="Jumlah DP"
-                className={cn(ISIAN, "pl-9 text-right")}
-                value={dp}
-                onChange={(e) => ubah({ dp: formatTitik(e.target.value) })}
-              />
-            </div>
-            {dpAngka > 0 && total > 0 && (
-              <p className="mt-1 text-right text-xs font-semibold text-ink-700">
-                {dpAngka < total ? `Sisa ${rupiah(total - dpAngka)}` : "DP harus kurang dari total"}
-              </p>
-            )}
-          </div>
-        )}
-
-        {status !== "belum" && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-ink-700">{status === "dp" ? "Metode DP" : "Bayar"}</span>
-            <Pilihan
-              label="Metode bayar"
-              className="w-48"
-              nilai={metode}
-              pilihan={[
-                { id: "tunai", label: "Tunai", ikon: <Banknote className="h-4 w-4" /> },
-                { id: "transfer", label: "Transfer", ikon: <Landmark className="h-4 w-4" /> },
-              ]}
-              onPilih={(id) => ubah({ metode: id })}
+            <Label htmlFor="jl-pembeli">Nama pembeli</Label>
+            <Input
+              id="jl-pembeli"
+              autoCapitalize="words"
+              placeholder="Contoh: Ibu Sari"
+              value={pembeli}
+              onChange={(e) => ubah({ pembeli: hurufAwalKata(e.target.value) })}
             />
           </div>
-        )}
-      </section>
+          {lihatHp && (
+            <div>
+              <Label htmlFor="jl-hp">No. HP</Label>
+              <Input
+                id="jl-hp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="08xxxxxxxxxx"
+                value={noHp}
+                onChange={(e) => ubah({ noHp: e.target.value.replace(/[^\d+\s-]/g, "") })}
+              />
+            </div>
+          )}
+        </section>
+
+        <section className="sk-card space-y-4 p-4">
+          <KepalaKartu judul="Pembayaran" teks="Bawaan: belum lunas. DP dan Lunas meminta metode bayar." />
+
+          <div>
+            <Label>Status pembayaran</Label>
+            <Pilihan label="Status pembayaran" nilai={status} pilihan={STATUS} onPilih={(id) => ubah({ status: id })} />
+          </div>
+
+          {status === "dp" && (
+            <div>
+              <Label htmlFor="jl-dp">Jumlah DP</Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-700/50">
+                  Rp
+                </span>
+                <Input
+                  id="jl-dp"
+                  inputMode="numeric"
+                  placeholder="0"
+                  className="pl-11 text-right"
+                  value={dp}
+                  onChange={(e) => ubah({ dp: formatTitik(e.target.value) })}
+                />
+              </div>
+              {dpAngka > 0 && total > 0 && (
+                <p className="mt-1 text-right text-xs font-semibold text-ink-700">
+                  {dpAngka < total ? `Sisa ${rupiah(total - dpAngka)}` : "DP harus kurang dari total"}
+                </p>
+              )}
+            </div>
+          )}
+
+          {status !== "belum" && (
+            <div>
+              <Label>{status === "dp" ? "Metode DP" : "Metode bayar"}</Label>
+              <Pilihan
+                label="Metode bayar"
+                nilai={metode}
+                pilihan={[
+                  { id: "tunai", label: "Tunai", ikon: <Banknote className="h-4 w-4" /> },
+                  { id: "transfer", label: "Transfer", ikon: <Landmark className="h-4 w-4" /> },
+                ]}
+                onPilih={(id) => ubah({ metode: id })}
+              />
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Bar ringkas: total dan tombol Simpan. Disembunyikan saat keyboard terbuka supaya tidak menutupi isian. */}
       {!keyboardTerbuka && (
