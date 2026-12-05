@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-export const APP_VERSION = "v1.15.0";
+export const APP_VERSION = "v1.16.0";
 export const APP_NAME = "Rembulan Florist";
 
 export function cn(...inputs: ClassValue[]) {
