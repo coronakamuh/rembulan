@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banknote, ChevronDown, Clock, Landmark, Pencil, Phone, ReceiptText } from "lucide-react";
+import { Banknote, ChevronDown, Clock, Landmark, MessageCircle, Pencil, ReceiptText } from "lucide-react";
 import { jumlahDibayar, sisaBayar, statusBayar } from "@/lib/bayar";
 import { rupiah, tanggalPendek } from "@/lib/format";
 import { kelompokPerTanggal } from "@/lib/rekap";
@@ -10,6 +10,15 @@ import { Memuat, Kosong, Konfirmasi, JudulHalaman } from "@/components/common";
 import NotaDialog from "@/components/NotaDialog";
 import UbahNotaDialog from "@/components/UbahNotaDialog";
 import { useToast } from "@/components/toast";
+
+/** Ubah No. HP (08xx, +62xx, 62xx) jadi format wa.me (62xx, hanya angka). */
+function nomorWa(hp: string): string {
+  const d = hp.replace(/\D/g, "");
+  if (d.startsWith("0")) return "62" + d.slice(1);
+  if (d.startsWith("62")) return d;
+  if (d.startsWith("8")) return "62" + d;
+  return d;
+}
 
 export default function RiwayatPage({ versi }: { versi: number }) {
   const toast = useToast();
@@ -84,13 +93,21 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                   const buka = terbuka === p.id;
                   const status = statusBayar(p);
                   const cara = p.metode === "transfer" ? "Transfer" : "Tunai";
-                  const label = status === "belum" ? "Belum lunas" : status === "dp" ? `DP ${cara}` : cara;
                   const jam = new Date(p.created_at).toLocaleTimeString("id-ID", {
                     timeZone: "Asia/Jakarta",
                     hour: "2-digit",
                     minute: "2-digit",
                     hour12: false,
                   });
+                  // Status ada di label berwarna dekat nama (Belum lunas, DP);
+                  // baris kecil di bawah nama hanya jam, cara bayar, dan jumlah bouquet.
+                  const keterangan = [
+                    jam,
+                    status === "belum" ? null : cara,
+                    p.rb_penjualan_item.length > 1 ? `${p.rb_penjualan_item.length} bouquet` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
                   const diubah = p.diubah_at
                     ? new Date(p.diubah_at).toLocaleString("id-ID", {
                         timeZone: "Asia/Jakarta",
@@ -118,13 +135,22 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-extrabold text-ink-900">
-                            {p.pembeli || "Tanpa nama"}
-                          </p>
-                          <p className={`text-xs font-bold ${status === "lunas" ? "text-ink-700" : "text-[#a44a37]"}`}>
-                            {jam} · {label}
-                            {p.rb_penjualan_item.length > 1 ? ` · ${p.rb_penjualan_item.length} bouquet` : ""}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="min-w-0 truncate text-[15px] font-extrabold text-ink-900">
+                              {p.pembeli || "Tanpa nama"}
+                            </p>
+                            {status === "belum" && (
+                              <span className="shrink-0 rounded-full bg-[#a44a37]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#a44a37]">
+                                Belum lunas
+                              </span>
+                            )}
+                            {status === "dp" && (
+                              <span className="shrink-0 rounded-full bg-gold-400/20 px-2 py-0.5 text-[10px] font-extrabold text-gold-600">
+                                DP
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-bold text-ink-700">{keterangan}</p>
                         </div>
                         <span className="font-display text-base font-extrabold text-ink-900">{rupiah(p.total)}</span>
                         <ChevronDown className={`h-5 w-5 shrink-0 text-ink-700 transition-transform ${buka ? "rotate-180" : ""}`} />
@@ -134,10 +160,13 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                         <div className="border-t border-cream-300 bg-cream-100/60 px-3.5 pb-3.5 pt-3">
                           {p.no_hp && (
                             <a
-                              href={`tel:${p.no_hp}`}
+                              href={`https://wa.me/${nomorWa(p.no_hp)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Chat WhatsApp ${p.no_hp}`}
                               className="mb-2.5 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-600"
                             >
-                              <Phone className="h-4 w-4" /> {p.no_hp}
+                              <MessageCircle className="h-4 w-4" /> {p.no_hp}
                             </a>
                           )}
                           <ul className="space-y-2 text-sm">
