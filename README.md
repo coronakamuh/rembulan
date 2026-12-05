@@ -1,4 +1,4 @@
-# Rembulan v1.18.0
+# Rembulan v1.19.0
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -15,7 +15,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Login (email dan kata sandi)
 - **Jual = halaman utama.** Catat pesanan bouquet bebas, satu bouquet per layar: nama, harga satuan, catatan maks 200 karakter, dan jumlah dengan tombol + / -. "Masukkan ke pesanan" menyimpan bouquet itu ke daftar (tampil sebagai chip yang bisa diketuk untuk diubah atau dihapus). Nama pembeli (opsional), No. HP (opsional), **status bayar** (Belum lunas = bawaan, DP, Lunas) dan metode tunai/transfer ada langsung di halaman. DP meminta nominal (lebih dari 0 dan kurang dari total); metode bayar muncul untuk DP dan Lunas. Bar total dan tombol Simpan menempel di bawah (disembunyikan saat keyboard terbuka). Pesanan yang sedang dicatat tersimpan di perangkat, jadi tidak hilang saat pindah tab; tombol Kosongkan menghapusnya. Setelah Simpan, bouquet yang namanya belum ada di Katalog otomatis ditambahkan ke Katalog (tanpa foto, harga dari pesanan; nama dicocokkan tanpa peduli huruf besar/kecil, bunga yang sudah ada tidak diubah), lalu muncul kartu "Baru tersimpan" dengan tombol Lihat nota
 - Katalog bunga: foto, nama, harga, keterangan, pencarian. Tombol **Jual** di tiap bunga memasukkannya ke pesanan (jumlah 1, naik satu kalau sudah ada) lalu pindah ke Jual
-- Riwayat penjualan per tanggal (menampilkan No. HP, catatan, dan status bayar; penjualan belum lunas/DP punya tombol **Lunasi tunai/transfer**). Tombol **Ubah** membuka lembar untuk mengubah nama pembeli, No. HP, bouquet (tambah, hapus, ganti nama, harga, jumlah, catatan), status bayar, DP dan metode; nomor nota, tanggal, dan jam tidak berubah, dan Riwayat menampilkan "Terakhir diubah". Laporan harian, 7 hari, bulanan (Tunai/Transfer = uang yang sudah diterima, "Belum dibayar" tampil kalau ada sisa; tanpa persentase omzet per bunga)
+- Riwayat penjualan per tanggal (kartu tertutup menampilkan label berwarna Belum lunas atau DP di sebelah nama; kartu terbuka menampilkan No. HP yang bisa diketuk untuk membuka WhatsApp, catatan, dan status bayar; penjualan belum lunas/DP punya tombol **Lunasi** dengan pilihan Tunai/Transfer). Tombol **Ubah** membuka lembar untuk mengubah nama pembeli, No. HP, bouquet (tambah, hapus, ganti nama, harga, jumlah, catatan), status bayar, DP dan metode; nomor nota, tanggal, dan jam tidak berubah, dan Riwayat menampilkan "Terakhir diubah". Laporan harian, 7 hari, bulanan (Tunai/Transfer = uang yang sudah diterima, "Belum dibayar" tampil kalau ada sisa; tanpa persentase omzet per bunga)
 - Nota struk 7 cm (kepala nota, logo, ucapan, nomor nota, status LUNAS atau BELUM LUNAS dengan DP dan sisa), bisa dibagikan atau disimpan PNG
 - Pengaturan (ikon roda gigi): kepala nota, logo, ucapan, tema, Cadangkan (JSON), Pulihkan dari cadangan, Ekspor Excel (lembar Nota memuat Dibayar dan Status). Logo yang diatur di sini juga tampil di kepala aplikasi (kalau kosong, ikon bulan)
 - Skeleton memuat yang mengikuti bentuk tiap halaman
@@ -32,6 +32,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.19.0: Riwayat: label status berwarna (Belum lunas merah, DP emas) di sebelah nama pada kartu tertutup; No. HP membuka WhatsApp (`wa.me`, nomor 08xx/+62 diubah ke 62) dengan ikon chat
 - v1.18.0: kartu Riwayat lebih ringkas: tanpa garis putus-putus, satu tombol Lunasi (pilih Tunai/Transfer di tempat), baris Sisa disatukan (Dibayar hanya tampil untuk DP), Nota dan Ubah bergaris tipis, tombol Hapus pindah ke dialog Ubah nota
 - v1.17.2: penangkap galat tampilan (`components/BatasGalat.tsx`) membungkus halaman di `App.tsx`: galat halaman tidak lagi membuat layar kosong, dan kalau berkas halaman tidak ditemukan (HP masih memegang versi lama setelah deploy) aplikasi memuat ulang sendiri satu kali
 - v1.17.1: nomor nota tidak lagi tampil di nota dan di dialog Ubah nota (fungsi `nomorNota` tetap ada dan masih dipakai kolom nomor di Ekspor Excel)
@@ -71,3 +72,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-05 Agen Gungsuju: v1.17.1, hanya `components/Nota.tsx` (baris No dihapus) dan `UbahNotaDialog.tsx` (teks). `lib/nota.ts` dan Ekspor Excel tidak diubah.
 - 2026-12-05 Agen Gungsuju: v1.17.2. Laporan dilaporkan kosong; data dan kueri Supabase normal (semua 200) dan render `LaporanPage` diuji dengan data contoh (hari, 7 hari, bulan) tanpa galat. Dugaan: berkas halaman versi lama hilang setelah deploy. Ditambah `BatasGalat` supaya penyebab nyata terlihat kalau berulang.
 - 2026-12-05 Agen Gungsuju: v1.18.0 (tampilan Riwayat saja). Diubah `pages/RiwayatPage.tsx`; `UbahNotaDialog.tsx` dapat prop opsional `onHapus` (tombol Hapus nota ini). Logika lunasi/hapus/ubah tidak diubah. Build belum diuji dari sini.
+- 2026-12-05 Agen Claude: v1.19.0 (tampilan Riwayat saja). Diubah `pages/RiwayatPage.tsx` (fungsi `nomorWa`, label status dekat nama; ikon `Phone` diganti `MessageCircle`), `lib/utils.ts`, `package.json`. Logika data tidak diubah. Sisa: cek di APK apakah tautan `wa.me` terbuka dari WebView (kalau tidak, perlu penanganan di `android/`). Build belum diuji dari sini.
