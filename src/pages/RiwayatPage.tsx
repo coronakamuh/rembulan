@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banknote, ChevronDown, Clock, Landmark, Pencil, Phone, ReceiptText, Trash2 } from "lucide-react";
+import { Banknote, ChevronDown, Clock, Landmark, Pencil, Phone, ReceiptText } from "lucide-react";
 import { jumlahDibayar, sisaBayar, statusBayar } from "@/lib/bayar";
 import { rupiah, tanggalPendek } from "@/lib/format";
 import { kelompokPerTanggal } from "@/lib/rekap";
@@ -24,6 +24,8 @@ export default function RiwayatPage({ versi }: { versi: number }) {
   const [menghapus, setMenghapus] = useState(false);
   /** Id penjualan yang sedang dilunasi (tombol dimatikan selama proses). */
   const [melunasi, setMelunasi] = useState<string | null>(null);
+  /** Id penjualan yang sedang memilih cara pelunasan (Tunai atau Transfer). */
+  const [pilihLunas, setPilihLunas] = useState<string | null>(null);
 
   useEffect(() => {
     muatRiwayat().then((ok) => {
@@ -100,7 +102,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                       })
                     : null;
                   return (
-                    <li key={p.id} className="sk-card overflow-hidden">
+                    <li key={p.id} className="sk-card overflow-hidden after:hidden">
                       <button
                         className="flex w-full items-center gap-3 p-3.5 text-left"
                         onClick={() => setTerbuka(buka ? null : p.id)}
@@ -159,35 +161,76 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                           </ul>
 
                           {status !== "lunas" && (
-                            <div className="mt-3 rounded-xl bg-cream-100 p-3 text-sm">
+                            <div className="mt-3 space-y-2 rounded-xl bg-cream-100 p-3 text-sm">
+                              {status === "dp" && (
+                                <div className="flex justify-between gap-3">
+                                  <span className="text-ink-700">Dibayar</span>
+                                  <span className="font-extrabold text-ink-900">{rupiah(jumlahDibayar(p))}</span>
+                                </div>
+                              )}
                               <div className="flex justify-between gap-3">
-                                <span className="text-ink-700">Sudah dibayar</span>
-                                <span className="font-extrabold text-ink-900">{rupiah(jumlahDibayar(p))}</span>
-                              </div>
-                              <div className="mt-1 flex justify-between gap-3">
                                 <span className="text-ink-700">Sisa</span>
                                 <span className="font-extrabold text-[#a44a37]">{rupiah(sisaBayar(p))}</span>
                               </div>
-                              <div className="mt-3 grid grid-cols-2 gap-2">
-                                <Button variant="cream" size="sm" disabled={melunasi !== null} onClick={() => lunasi(p, "tunai")}>
-                                  <Banknote className="h-4 w-4" /> Lunasi tunai
+                              {pilihLunas === p.id ? (
+                                <div className="space-y-2 pt-1">
+                                  <p className="text-xs font-semibold text-ink-700">Lunasi dengan</p>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <Button
+                                      variant="cream"
+                                      size="sm"
+                                      disabled={melunasi !== null}
+                                      onClick={() => {
+                                        setPilihLunas(null);
+                                        lunasi(p, "tunai");
+                                      }}
+                                    >
+                                      <Banknote className="h-4 w-4" /> Tunai
+                                    </Button>
+                                    <Button
+                                      variant="cream"
+                                      size="sm"
+                                      disabled={melunasi !== null}
+                                      onClick={() => {
+                                        setPilihLunas(null);
+                                        lunasi(p, "transfer");
+                                      }}
+                                    >
+                                      <Landmark className="h-4 w-4" /> Transfer
+                                    </Button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPilihLunas(null)}
+                                    className="w-full py-1 text-xs font-semibold text-ink-700"
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                              ) : (
+                                <Button size="sm" className="mt-1 w-full" disabled={melunasi !== null} onClick={() => setPilihLunas(p.id)}>
+                                  Lunasi
                                 </Button>
-                                <Button variant="cream" size="sm" disabled={melunasi !== null} onClick={() => lunasi(p, "transfer")}>
-                                  <Landmark className="h-4 w-4" /> Lunasi transfer
-                                </Button>
-                              </div>
+                              )}
                             </div>
                           )}
 
-                          <div className="mt-3 grid grid-cols-3 gap-2">
-                            <Button variant="cream" size="sm" onClick={() => setNota(p)}>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="border border-gold-400/70 text-gold-600"
+                              onClick={() => setNota(p)}
+                            >
                               <ReceiptText className="h-4 w-4" /> Nota
                             </Button>
-                            <Button variant="cream" size="sm" onClick={() => setUbahNota(p)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="border border-gold-400/70 text-gold-600"
+                              onClick={() => setUbahNota(p)}
+                            >
                               <Pencil className="h-4 w-4" /> Ubah
-                            </Button>
-                            <Button variant="ghost" size="sm" className="text-[#a44a37]" onClick={() => setHapus(p)}>
-                              <Trash2 className="h-4 w-4" /> Hapus
                             </Button>
                           </div>
                           {diubah && <p className="mt-2 text-[11px] font-medium text-ink-700/70">Terakhir diubah {diubah}</p>}
@@ -203,7 +246,14 @@ export default function RiwayatPage({ versi }: { versi: number }) {
       )}
 
       <NotaDialog penjualan={nota} onTutup={() => setNota(null)} />
-      <UbahNotaDialog penjualan={ubahNota} onTutup={() => setUbahNota(null)} />
+      <UbahNotaDialog
+        penjualan={ubahNota}
+        onTutup={() => setUbahNota(null)}
+        onHapus={(p) => {
+          setUbahNota(null);
+          setHapus(p);
+        }}
+      />
 
       <Konfirmasi
         buka={!!hapus}

@@ -42,7 +42,15 @@ function hpValid(hp: string): boolean {
 
 const subtotal = (i: ItemUbah) => bacaAngka(i.harga) * i.jumlah;
 
-function FormUbah({ penjualan, onTutup }: { penjualan: Penjualan; onTutup: () => void }) {
+function FormUbah({
+  penjualan,
+  onTutup,
+  onHapus,
+}: {
+  penjualan: Penjualan;
+  onTutup: () => void;
+  onHapus?: (p: Penjualan) => void;
+}) {
   const toast = useToast();
   const ubahPenjualan = usePenjualan((s) => s.ubah);
 
@@ -319,6 +327,12 @@ function FormUbah({ penjualan, onTutup }: { penjualan: Penjualan; onTutup: () =>
             Simpan perubahan
           </Button>
         </div>
+
+        {onHapus && (
+          <Button variant="ghost" className="w-full text-[#a44a37]" disabled={menyimpan} onClick={() => onHapus(penjualan)}>
+            <Trash2 className="h-4 w-4" /> Hapus nota ini
+          </Button>
+        )}
       </div>
     </>
   );
@@ -327,14 +341,16 @@ function FormUbah({ penjualan, onTutup }: { penjualan: Penjualan; onTutup: () =>
 interface UbahNotaDialogProps {
   penjualan: Penjualan | null;
   onTutup: () => void;
+  /** Kalau diisi, tombol "Hapus nota ini" tampil di bawah form. Konfirmasinya diurus pemanggil. */
+  onHapus?: (p: Penjualan) => void;
 }
 
 /* Lembar untuk mengubah nota yang sudah tersimpan. Formnya dipasang ulang untuk tiap nota (key = id), jadi isiannya selalu segar. */
-export default function UbahNotaDialog({ penjualan, onTutup }: UbahNotaDialogProps) {
+export default function UbahNotaDialog({ penjualan, onTutup, onHapus }: UbahNotaDialogProps) {
   return (
     <Dialog open={!!penjualan} onOpenChange={(o) => !o && onTutup()}>
       <DialogContent>
-        {penjualan && <FormUbah key={penjualan.id} penjualan={penjualan} onTutup={onTutup} />}
+        {penjualan && <FormUbah key={penjualan.id} penjualan={penjualan} onTutup={onTutup} onHapus={onHapus} />}
       </DialogContent>
     </Dialog>
   );

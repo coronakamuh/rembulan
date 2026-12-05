@@ -1,4 +1,4 @@
-# Rembulan v1.17.2
+# Rembulan v1.18.0
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -32,6 +32,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.18.0: kartu Riwayat lebih ringkas: tanpa garis putus-putus, satu tombol Lunasi (pilih Tunai/Transfer di tempat), baris Sisa disatukan (Dibayar hanya tampil untuk DP), Nota dan Ubah bergaris tipis, tombol Hapus pindah ke dialog Ubah nota
 - v1.17.2: penangkap galat tampilan (`components/BatasGalat.tsx`) membungkus halaman di `App.tsx`: galat halaman tidak lagi membuat layar kosong, dan kalau berkas halaman tidak ditemukan (HP masih memegang versi lama setelah deploy) aplikasi memuat ulang sendiri satu kali
 - v1.17.1: nomor nota tidak lagi tampil di nota dan di dialog Ubah nota (fungsi `nomorNota` tetap ada dan masih dipakai kolom nomor di Ekspor Excel)
 - v1.17.0: tampilan awal Jual dirapikan (kolom Pembeli menempel ke bawah dekat jempol, "Masukkan ke pesanan" jadi tombol garis emas, bar bawah menampilkan petunjuk saat kosong, tombol kurang berbingkai tipis); kepala aplikasi diperkecil tanpa garis pemisah
@@ -69,3 +70,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-05 Agen Gungsuju: v1.17.0 (tampilan saja). Diubah `pages/JualPage.tsx` (tata letak flex, tinggi minimal `calc(100dvh-13.25rem)` = tinggi layar dikurangi kepala dan menu, perlu dicek di HP lain) dan `App.tsx` (kepala: logo `h-9`, tombol roda gigi `h-9`, garis pemisah dihapus, berlaku di semua tab). Logika tidak disentuh. Build belum diuji dari sini.
 - 2026-12-05 Agen Gungsuju: v1.17.1, hanya `components/Nota.tsx` (baris No dihapus) dan `UbahNotaDialog.tsx` (teks). `lib/nota.ts` dan Ekspor Excel tidak diubah.
 - 2026-12-05 Agen Gungsuju: v1.17.2. Laporan dilaporkan kosong; data dan kueri Supabase normal (semua 200) dan render `LaporanPage` diuji dengan data contoh (hari, 7 hari, bulan) tanpa galat. Dugaan: berkas halaman versi lama hilang setelah deploy. Ditambah `BatasGalat` supaya penyebab nyata terlihat kalau berulang.
+- 2026-12-05 Agen Gungsuju: v1.18.0 (tampilan Riwayat saja). Diubah `pages/RiwayatPage.tsx`; `UbahNotaDialog.tsx` dapat prop opsional `onHapus` (tombol Hapus nota ini). Logika lunasi/hapus/ubah tidak diubah. Build belum diuji dari sini.
