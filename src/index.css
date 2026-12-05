@@ -294,6 +294,10 @@ select {
     border-bottom: 0;
     animation: rb-sheet 0.22s ease-out;
   }
+  /* Lembar bisa di-scroll: garis putus-putus (::after) ikut tergulung dan terpotong di atas, jadi dimatikan di lembar */
+  .sk-sheet::after {
+    display: none;
+  }
 
   /* Kerangka memuat */
   .sk-skel {

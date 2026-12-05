@@ -1,4 +1,4 @@
-# Rembulan v1.16.0
+# Rembulan v1.16.1
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas, mobile-first.
 
@@ -32,6 +32,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.16.1: lembar/dialog (Ubah nota dan lainnya) tanpa garis putus-putus karena ikut tergulung saat scroll dan terlihat terpotong di atas
 - v1.16.0: halaman Jual dibuat lebih minimalis (tanpa judul dan kartu, harga dan jumlah satu baris, No. HP muncul lewat "+ No. HP", pilihan status dan metode datar); logika dan penyimpanan tidak berubah
 - v1.15.0: tombol Ubah nota di Riwayat (pembeli, No. HP, bouquet, status bayar), kolom `diubah_at`
 - v1.14.0: status bayar (Belum lunas, DP, Lunas) di Jual, Riwayat (Lunasi), Nota, Laporan dan Excel; bouquet baru otomatis masuk Katalog; persentase omzet per bunga dihapus
@@ -61,3 +62,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-04 Agen 2: huruf besar di depan tiap kata (`hurufAwalKata` di `lib/format.ts`) untuk Nama bunga (`KatalogPage`), Nama bouquet dan Nama pembeli (`JualPage`), diterapkan saat mengetik dan saat simpan. Data lama tidak diubah. Belum diuji di HP.
 - 2026-12-04 Agen 5: v1.14.0 (status bayar, bunga baru ke Katalog, hapus persen omzet) dan v1.15.0 (ubah nota). Baru `lib/bayar.ts`, `components/UbahNotaDialog.tsx`, `supabase/pembayaran.sql`, `supabase/ubah-nota.sql`; diubah `JualPage`, `RiwayatPage`, `LaporanPage`, `Nota`, `lib/rekap`, `lib/tipe`, `lib/cadangan` (Excel), `store/penjualan`, `store/pesanan`. Lunasi mengganti metode seluruh penjualan dengan metode pelunasan (DP dan pelunasan beda metode tidak dipisah di Laporan). Ubah nota tidak menambahkan bouquet baru ke Katalog (hanya Simpan di Jual yang melakukannya). Build dan tampilan belum diuji dari sini; fungsi `rb_ubah_pesanan` belum dicoba karena butuh login admin.
 - 2026-12-05 Agen Gungsuju: v1.16.0, hanya tampilan `pages/JualPage.tsx` (JSX di akhir berkas + komponen kecil `Pilihan`, state lokal `bukaHp`); `store/pesanan.ts` dan logika simpan tidak disentuh. Build belum diuji dari sini (tanpa npm), cek tampilan Jual di HP.
+- 2026-12-05 Agen Gungsuju: v1.16.1, hanya `index.css` (`.sk-sheet::after { display: none }`). Penyebab: `::after` absolut di dalam lembar yang overflow-y-auto ikut tergulung. Kalau garis putus-putus mau dikembalikan, bungkus isi lembar dengan pembungkus scroll terpisah.
