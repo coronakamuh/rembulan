@@ -27,6 +27,30 @@ const STATUS: { id: StatusBayar; label: string }[] = [
 
 const subtotal = (b: { harga: string; jumlah: number }) => bacaAngka(b.harga) * b.jumlah;
 
+/** Kunci pembanding dua bouquet: nama (tanpa peduli huruf besar/kecil dan spasi tepi) dan harga dalam angka. */
+const kunciSama = (b: { nama: string; harga: string }) => `${b.nama.trim().toLowerCase()}|${bacaAngka(b.harga)}`;
+
+/**
+ * Gabungkan bouquet yang namanya dan harganya sama jadi satu baris (urutan mengikuti kemunculan pertama).
+ * Jumlah dijumlahkan; catatan yang berbeda disatukan dengan "; ". Kalau jumlah gabungan melebihi
+ * MAKS_JUMLAH, baris itu dibiarkan terpisah supaya total tidak berubah.
+ */
+function gabungkanSama(items: Bouquet[]): Bouquet[] {
+  const hasil: Bouquet[] = [];
+  for (const b of items) {
+    const kunci = kunciSama(b);
+    const ada = hasil.find((h) => kunciSama(h) === kunci && h.jumlah + b.jumlah <= MAKS_JUMLAH);
+    if (!ada) {
+      hasil.push({ ...b });
+      continue;
+    }
+    ada.jumlah += b.jumlah;
+    const catatan = [ada.catatan.trim(), b.catatan.trim()].filter((c, i, a) => c !== "" && a.indexOf(c) === i);
+    ada.catatan = catatan.join("; ").slice(0, MAKS_CATATAN);
+  }
+  return hasil;
+}
+
 /** No. HP: spasi dan strip dibuang; kosong boleh, kalau diisi harus 9 sampai 15 angka (boleh diawali +). */
 function rapikanHp(mentah: string): string {
   return mentah.replace(/[\s-]/g, "");
@@ -132,7 +156,7 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
   /** Kolom No. HP disembunyikan sampai diketuk "+ No. HP" (atau sudah terisi). */
   const [bukaHp, setBukaHp] = useState(false);
   const [konfirmKosong, setKonfirmKosong] = useState(false);
-  /** Daftar saran nama terbuka selama kolom nama dipilih. */
+  /** Daftar saran nama terbuka setelah ada ketikan di kolom nama, dan tertutup saat kolom kehilangan fokus. */
   const [bukaSaran, setBukaSaran] = useState(false);
   /** Penjualan yang baru disimpan di halaman ini, supaya notanya bisa langsung dibuka. */
   const [terakhir, setTerakhir] = useState<Penjualan | null>(null);
@@ -144,15 +168,24 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
     if (usePenjualan.getState().riwayat === null) void muatRiwayat();
   }, [muatBunga, muatRiwayat]);
 
+  // Bouquet yang sama (nama dan harga) digabung jadi satu baris. Ini juga merapikan daftar lama dan bunga
+  // dari Katalog yang namanya beda huruf besar/kecil. Dilewati saat ada bouquet yang sedang diubah,
+  // supaya bouquet itu tidak hilang dari daftar di tengah pengeditan.
+  useEffect(() => {
+    if (sedangUbah !== null) return;
+    const rapi = gabungkanSama(daftar);
+    if (rapi.length !== daftar.length) ubah({ daftar: rapi });
+  }, [daftar, sedangUbah, ubah]);
+
   const saran = useMemo(() => saranNama(draf.nama, katalog, riwayat), [draf.nama, katalog, riwayat]);
 
   const drafTerisi = draf.nama.trim() !== "" || bacaAngka(draf.harga) > 0 || draf.catatan.trim() !== "";
   const drafValid = draf.nama.trim() !== "" && bacaAngka(draf.harga) > 0;
 
-  /** Daftar dengan isian layar digabung (ganti yang sedang diubah, atau tambah baru). */
+  /** Daftar dengan isian layar digabung (ganti yang sedang diubah, atau tambah baru); bouquet yang sama digabung. */
   function gabung(kunci: number): Bouquet[] {
     const item: Bouquet = { kunci, ...draf, nama: hurufAwalKata(draf.nama.trim()), catatan: draf.catatan.trim() };
-    return sedangUbah !== null ? daftar.map((b) => (b.kunci === sedangUbah ? item : b)) : [...daftar, item];
+    return gabungkanSama(sedangUbah !== null ? daftar.map((b) => (b.kunci === sedangUbah ? item : b)) : [...daftar, item]);
   }
 
   // Pratinjau total: isian layar yang sudah lengkap ikut dihitung
@@ -334,7 +367,6 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
             placeholder="Nama bunga"
             className={ISIAN}
             value={draf.nama}
-            onFocus={() => setBukaSaran(true)}
             onBlur={() => setBukaSaran(false)}
             onChange={(e) => {
               ubahDraf({ nama: hurufAwalKata(e.target.value) });
@@ -342,8 +374,8 @@ export default function JualPage({ onTersimpan }: { onTersimpan?: () => void }) 
             }}
           />
 
-          {/* Saran nama dari katalog dan penjualan sebelumnya. pointerdown dicegah supaya kolom nama tidak kehilangan fokus sebelum saran terpilih. */}
-          {bukaSaran && saran.length > 0 && (
+          {/* Saran nama dari katalog dan penjualan sebelumnya. Muncul hanya setelah ada ketikan (tidak saat kolom baru diketuk). pointerdown dicegah supaya kolom nama tidak kehilangan fokus sebelum saran terpilih. */}
+          {bukaSaran && draf.nama.trim() !== "" && saran.length > 0 && (
             <ul
               role="listbox"
               aria-label="Saran nama bunga"
