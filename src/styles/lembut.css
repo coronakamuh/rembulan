@@ -1,0 +1,212 @@
+/* Tema "Biru Lembut": terang, kartu putih lembut bersudut besar, font bulat Outfit, tombol pilihan hitam, aksen peach.
+   Hanya aktif saat <html data-tema="lembut"> (diatur oleh src/lib/tema.ts); tema lain tidak terpengaruh.
+   Warna dasar (--bg, --text, --gold, ...) dan ukuran (--radius, ...) datang dari variabel tema di src/lib/tema.ts. */
+
+:root[data-tema="lembut"] body {
+  font-family: "Outfit", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 50% at 100% 100%, rgb(251 213 192 / 0.55), transparent 60%),
+    linear-gradient(165deg, #eef1fc 0%, #e3e8f8 45%, #eef0fa 100%);
+  background-attachment: fixed;
+}
+:root[data-tema="lembut"] .font-display,
+:root[data-tema="lembut"] .font-sans {
+  font-family: "Outfit", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Kartu */
+:root[data-tema="lembut"] .sk-card {
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+:root[data-tema="lembut"] .sk-card::after,
+:root[data-tema="lembut"] .sk-dash::after {
+  display: none;
+}
+/* Lembar dari bawah harus pekat supaya isinya terbaca (kartu biasa tembus pandang) */
+:root[data-tema="lembut"] .sk-sheet {
+  background: #f3f5fd;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 28px 28px 0 0;
+}
+
+/* Kepala aplikasi */
+:root[data-tema="lembut"] .sk-header {
+  background: rgb(238 241 252 / 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 0;
+  box-shadow: none;
+}
+:root[data-tema="lembut"] .sk-header h1 span {
+  background: none;
+  -webkit-text-fill-color: var(--text);
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Kolom isian */
+:root[data-tema="lembut"] .sk-inset {
+  background: rgb(255 255 255 / 0.88);
+  border: 1px solid rgb(150 160 200 / 0.28);
+  border-radius: var(--radius-sm);
+}
+:root[data-tema="lembut"] .sk-inset::placeholder {
+  color: #aab0c8;
+}
+:root[data-tema="lembut"] .sk-inset:focus,
+:root[data-tema="lembut"] .sk-inset:focus-within {
+  border-color: #8f98e0;
+  box-shadow: 0 0 0 4px rgb(143 152 224 / 0.25);
+}
+
+/* Tombol pilihan: pil putih, yang aktif hitam */
+:root[data-tema="lembut"] .sk-seg {
+  background: rgb(255 255 255 / 0.65);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(150 160 200 / 0.18);
+}
+:root[data-tema="lembut"] .sk-seg-item {
+  border-radius: 999px;
+  font-weight: 400;
+  color: #8b8fa3;
+}
+:root[data-tema="lembut"] .sk-seg-item[data-active="true"] {
+  background: #17171c;
+  color: #fff;
+  font-weight: 500;
+  box-shadow: none;
+}
+/* Varian chip terpisah (pilihan periode Laporan) */
+:root[data-tema="lembut"] .sk-seg.sk-chips {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 8px;
+}
+:root[data-tema="lembut"] .sk-seg.sk-chips .sk-seg-item {
+  background: rgb(255 255 255 / 0.75);
+  box-shadow: 0 2px 8px rgb(120 130 180 / 0.1);
+}
+:root[data-tema="lembut"] .sk-seg.sk-chips .sk-seg-item[data-active="true"] {
+  background: #17171c;
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Tombol */
+:root[data-tema="lembut"] .sk-gold {
+  background: linear-gradient(135deg, #fbd5c0, #f6b99e);
+  border: 0;
+  border-radius: 999px;
+  color: #2b1d17;
+  box-shadow: 0 8px 18px -10px rgb(240 150 110 / 0.8);
+}
+:root[data-tema="lembut"] .sk-cream {
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgb(120 130 180 / 0.15);
+}
+:root[data-tema="lembut"] .sk-cream:hover:not(:disabled) {
+  background: #f4f6fd;
+}
+:root[data-tema="lembut"] .sk-danger {
+  background: #d4604a;
+  border: 0;
+  border-radius: 999px;
+}
+
+/* Ikon bulat dan grafik */
+:root[data-tema="lembut"] .sk-plate {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgb(120 130 180 / 0.15);
+}
+:root[data-tema="lembut"] .sk-bar {
+  border-radius: 12px 12px 5px 5px;
+}
+:root[data-tema="lembut"] .sk-bar[data-top="true"] {
+  background: repeating-linear-gradient(135deg, #fbd5c0 0 5px, #fdeadf 5px 10px);
+}
+:root[data-tema="lembut"] .sk-meter > span {
+  background: linear-gradient(90deg, #c9cff2, #b4bcea);
+}
+:root[data-tema="lembut"] .sk-skel {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.85) 50%, rgb(255 255 255 / 0.5) 100%);
+  background-size: 200% 100%;
+}
+
+/* Menu bawah: pil putih melayang, ikon aktif lingkaran hitam */
+:root[data-tema="lembut"] .sk-nav {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+:root[data-tema="lembut"] .sk-nav ul {
+  pointer-events: auto;
+  margin: 0 22px 8px;
+  padding: 6px;
+  gap: 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgb(110 120 170 / 0.25);
+}
+:root[data-tema="lembut"] .sk-nav ul button {
+  border-radius: 999px;
+}
+:root[data-tema="lembut"] .sk-nav-item {
+  color: #6b6f85;
+}
+:root[data-tema="lembut"] .sk-nav-item:active {
+  background: rgb(23 23 28 / 0.06);
+}
+:root[data-tema="lembut"] .sk-nav-active {
+  background: #17171c;
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Warna krem dan emas bawaan Tailwind yang dipakai langsung di halaman */
+:root[data-tema="lembut"] .bg-cream-50,
+:root[data-tema="lembut"] .bg-cream-100 {
+  background-color: rgb(255 255 255 / 0.7);
+}
+:root[data-tema="lembut"] .bg-cream-50\/95 {
+  background-color: rgb(255 255 255 / 0.9);
+}
+:root[data-tema="lembut"] .bg-cream-100\/60 {
+  background-color: rgb(255 255 255 / 0.5);
+}
+:root[data-tema="lembut"] .bg-cream-300\/40 {
+  background-color: rgb(150 160 200 / 0.12);
+}
+:root[data-tema="lembut"] .border-cream-300,
+:root[data-tema="lembut"] .border-cream-300\/70,
+:root[data-tema="lembut"] .border-cream-300\/80 {
+  border-color: rgb(150 160 200 / 0.22);
+}
+:root[data-tema="lembut"] .divide-cream-300\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(150 160 200 / 0.22);
+}
+:root[data-tema="lembut"] .text-gold-600 {
+  color: #5b64c9;
+}
+:root[data-tema="lembut"] .text-terra {
+  color: #d9825f;
+}
+:root[data-tema="lembut"] .bg-gold-100 {
+  background-color: rgb(23 23 28 / 0.07);
+}

@@ -1,4 +1,5 @@
 import type { TemaId } from "@/lib/tipe";
+import "@/styles/lembut.css";
 
 /**
  * Tema tampilan. Tema diterapkan dengan menimpa variabel CSS di `:root`
@@ -7,12 +8,17 @@ import type { TemaId } from "@/lib/tipe";
  *
  * Yang ikut berubah: latar, kartu, garis, dan warna aksen berbasis variabel.
  * Yang tetap: tombol emas, tab aktif, dan warna Tailwind tetap (`gold-*`, `ink-*`).
+ *
+ * Tema `lembut` juga mengubah bentuk (kartu, tombol, menu bawah) dan font lewat `src/styles/lembut.css`,
+ * yang hanya aktif saat `<html data-tema="lembut">`.
  */
 export interface DefinisiTema {
   id: TemaId;
   label: string;
   /** Tiga warna contoh untuk pratinjau di halaman Pengaturan: latar, kartu, aksen. */
   contoh: [string, string, string];
+  /** Warna bilah status di HP. Kosong = pakai `--surface`. */
+  warnaBilah?: string;
   /** Variabel CSS yang ditimpa. Kosong = pakai nilai di index.css. */
   variabel: Record<string, string>;
 }
@@ -60,6 +66,34 @@ export const DAFTAR_TEMA: DefinisiTema[] = [
       "--tan": "#e6bdb6",
     },
   },
+  {
+    id: "lembut",
+    label: "Biru Lembut",
+    contoh: ["#e3e8f8", "#ffffff", "#f6b99e"],
+    warnaBilah: "#eef1fc",
+    variabel: {
+      "--bg": "#e8ecf9",
+      "--surface": "rgb(255 255 255 / 0.72)",
+      "--surface-2": "rgb(255 255 255 / 0.9)",
+      "--tint": "#f1f3fc",
+      "--border": "rgb(255 255 255 / 0.9)",
+      "--border-strong": "rgb(150 160 200 / 0.28)",
+      "--dash": "rgb(150 160 200 / 0.3)",
+      "--text": "#17171c",
+      "--text-soft": "#4a4d63",
+      "--muted": "#8b8fa3",
+      "--gold": "#f6b99e",
+      "--gold-strong": "#5b64c9",
+      "--gold-soft": "#fde3d3",
+      "--terra": "#d9825f",
+      "--tan": "#b4bcea",
+      "--radius": "28px",
+      "--radius-sm": "18px",
+      "--shadow-sm": "0 2px 8px rgb(120 130 180 / 0.12)",
+      "--shadow": "0 6px 20px rgb(120 130 180 / 0.14)",
+      "--shadow-up": "none",
+    },
+  },
 ];
 
 /** Semua variabel yang mungkin ditimpa oleh salah satu tema (untuk dibersihkan saat ganti). */
@@ -69,6 +103,17 @@ export function cariTema(id: string | null | undefined): DefinisiTema {
   return DAFTAR_TEMA.find((t) => t.id === id) ?? DAFTAR_TEMA[0];
 }
 
+/** Font Outfit untuk tema `lembut`, dimuat dari Google Fonts hanya saat tema itu dipakai. Kalau gagal dimuat, font sistem yang tampil. */
+function pastikanFontOutfit(): void {
+  const id = "rb-font-outfit";
+  if (document.getElementById(id)) return;
+  const tautan = document.createElement("link");
+  tautan.id = id;
+  tautan.rel = "stylesheet";
+  tautan.href = "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap";
+  document.head.appendChild(tautan);
+}
+
 /** Terapkan tema ke halaman. Aman dipanggil berulang. */
 export function terapkanTema(id: TemaId): void {
   const tema = cariTema(id);
@@ -76,8 +121,9 @@ export function terapkanTema(id: TemaId): void {
   SEMUA_VARIABEL.forEach((v) => root.style.removeProperty(v));
   Object.entries(tema.variabel).forEach(([k, v]) => root.style.setProperty(k, v));
   root.dataset.tema = tema.id;
+  if (tema.id === "lembut") pastikanFontOutfit();
 
   // Warna bilah status di HP mengikuti latar tema
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta) meta.content = tema.variabel["--surface"] ?? "#fdfbf6";
+  if (meta) meta.content = tema.warnaBilah ?? tema.variabel["--surface"] ?? "#fdfbf6";
 }

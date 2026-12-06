@@ -13,16 +13,22 @@ import {
 import { bangunGrafik, ringkasLaporan } from "@/lib/rekap";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Memuat, Kosong, JudulHalaman } from "@/components/common";
 import { useToast } from "@/components/toast";
 
-type Periode = "hari" | "minggu" | "bulan";
+type Periode = "hari" | "minggu" | "bulan" | "kustom";
 
 const PERIODE: { id: Periode; label: string }[] = [
-  { id: "hari", label: "Hari ini" },
-  { id: "minggu", label: "7 Hari" },
-  { id: "bulan", label: "Bulan" },
+  { id: "hari", label: "Today" },
+  { id: "minggu", label: "Weekly" },
+  { id: "bulan", label: "Monthly" },
+  { id: "kustom", label: "Custom" },
 ];
+
+/** Rentang Custom dibatasi supaya grafik per hari tetap terbaca. */
+const MAKS_HARI_KUSTOM = 92;
 
 export default function LaporanPage({ versi }: { versi: number }) {
   const toast = useToast();
@@ -30,13 +36,29 @@ export default function LaporanPage({ versi }: { versi: number }) {
   const muatLaporan = usePenjualan((s) => s.muatLaporan);
   const [periode, setPeriode] = useState<Periode>("hari");
   const [patokBulan, setPatokBulan] = useState(awalBulan(hariIni()));
+  /** Isian tanggal Custom apa adanya (bisa kosong sebentar saat diketik); dirapikan di `rentang`. */
+  const [kustom, setKustom] = useState(() => ({ dari: tambahHari(hariIni(), -6), sampai: hariIni() }));
 
   const rentang = useMemo(() => {
     const h = hariIni();
-    if (periode === "hari") return { dari: h, sampai: h };
-    if (periode === "minggu") return { dari: tambahHari(h, -6), sampai: h };
-    return { dari: patokBulan, sampai: akhirBulan(patokBulan) };
-  }, [periode, patokBulan]);
+    if (periode === "hari") return { dari: h, sampai: h, terpotong: false };
+    if (periode === "minggu") return { dari: tambahHari(h, -6), sampai: h, terpotong: false };
+    if (periode === "bulan") return { dari: patokBulan, sampai: akhirBulan(patokBulan), terpotong: false };
+
+    // Custom: tanggal kosong dianggap hari ini, tidak boleh lewat hari ini, dan urutannya ditukar kalau terbalik
+    let dari = kustom.dari || h;
+    let sampai = kustom.sampai || h;
+    if (dari > h) dari = h;
+    if (sampai > h) sampai = h;
+    if (dari > sampai) [dari, sampai] = [sampai, dari];
+    const batas = tambahHari(sampai, -(MAKS_HARI_KUSTOM - 1));
+    let terpotong = false;
+    if (dari < batas) {
+      dari = batas;
+      terpotong = true;
+    }
+    return { dari, sampai, terpotong };
+  }, [periode, patokBulan, kustom]);
 
   useEffect(() => {
     muatLaporan(rentang.dari, rentang.sampai).then((ok) => {
@@ -52,13 +74,13 @@ export default function LaporanPage({ versi }: { versi: number }) {
     return bangunGrafik(ringkas, rentang.dari, rentang.sampai);
   }, [ringkas, periode, rentang]);
 
-  const langkahLabel = grafik && grafik.deret.length <= 8 ? 1 : 5;
+  const langkahLabel = grafik ? (grafik.deret.length <= 8 ? 1 : grafik.deret.length <= 35 ? 5 : 10) : 1;
 
   return (
     <div>
       <JudulHalaman judul="Laporan" />
 
-      <div className="sk-inset sk-seg mb-3" role="tablist" aria-label="Periode laporan">
+      <div className="sk-inset sk-seg sk-chips mb-3" role="tablist" aria-label="Periode laporan">
         {PERIODE.map((p) => (
           <button
             key={p.id}
@@ -88,6 +110,38 @@ export default function LaporanPage({ versi }: { versi: number }) {
           >
             <ChevronRight className="h-5 w-5" />
           </Button>
+        </div>
+      )}
+
+      {periode === "kustom" && (
+        <div className="sk-card mb-3 p-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="lp-dari">Dari</Label>
+              <Input
+                id="lp-dari"
+                type="date"
+                max={hariIni()}
+                value={kustom.dari}
+                onChange={(e) => setKustom((k) => ({ ...k, dari: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="lp-sampai">Sampai</Label>
+              <Input
+                id="lp-sampai"
+                type="date"
+                max={hariIni()}
+                value={kustom.sampai}
+                onChange={(e) => setKustom((k) => ({ ...k, sampai: e.target.value }))}
+              />
+            </div>
+          </div>
+          {rentang.terpotong && (
+            <p className="mt-2 text-xs font-semibold text-ink-700">
+              Rentang dibatasi {MAKS_HARI_KUSTOM} hari, dihitung mundur dari tanggal Sampai.
+            </p>
+          )}
         </div>
       )}
 

@@ -140,8 +140,8 @@ export interface Grafik {
   hariTop: HariLaporan;
 }
 
-/** Pilihan tema tampilan. `krem` adalah tema bawaan (krem dan emas). */
-export type TemaId = "krem" | "sage" | "mawar";
+/** Pilihan tema tampilan. `krem` adalah tema bawaan (krem dan emas); `lembut` = Biru Lembut (lihat `src/styles/lembut.css`). */
+export type TemaId = "krem" | "sage" | "mawar" | "lembut";
 
 /** Pengaturan aplikasi (disimpan di perangkat, bukan di Supabase). */
 export interface Pengaturan {
