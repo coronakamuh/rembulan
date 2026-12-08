@@ -210,3 +210,26 @@
 :root[data-tema="lembut"] .bg-gold-100 {
   background-color: rgb(23 23 28 / 0.07);
 }
+
+/* Tombol bergaris: garis emas jadi hitam (tombol Masukkan ke pesanan) atau abu-biru (tombol kurang) */
+:root[data-tema="lembut"] .border-gold-400 {
+  border-color: #17171c;
+}
+:root[data-tema="lembut"] .border-gold-400.text-gold-600 {
+  color: #17171c;
+}
+:root[data-tema="lembut"] .border-gold-400\/70 {
+  border-color: rgb(150 160 200 / 0.55);
+}
+:root[data-tema="lembut"] .disabled\:border-gold-400\/40:disabled {
+  border-color: rgb(150 160 200 / 0.3);
+}
+:root[data-tema="lembut"] .hover\:bg-gold-100\/60:hover,
+:root[data-tema="lembut"] .active\:bg-gold-100:active {
+  background-color: rgb(23 23 28 / 0.06);
+}
+
+/* Bar Simpan di Jual naik sedikit karena menu bawah di tema ini lebih tinggi (bawaan 76px) */
+:root[data-tema="lembut"] .bottom-\[76px\] {
+  bottom: 92px;
+}
