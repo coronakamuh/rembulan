@@ -10,6 +10,7 @@ import {
   tambahHari,
   tanggalPendek,
 } from "@/lib/format";
+import { urutan } from "@/lib/utils";
 import { bangunGrafik, ringkasLaporan } from "@/lib/rekap";
 import { usePenjualan } from "@/store/penjualan";
 import { Button } from "@/components/ui/button";
@@ -159,7 +160,7 @@ export default function LaporanPage({ versi }: { versi: number }) {
         <Kosong ikon={BarChart3} judul="Belum ada penjualan" teks="Tidak ada penjualan pada periode ini." />
       ) : (
         <div className="space-y-4">
-          <div className="sk-card sk-dash p-6 text-center">
+          <div className="sk-card sk-dash rb-masuk p-6 text-center" style={urutan(0)}>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-700/80">Total penjualan</p>
             <p className="mt-1 text-4xl font-bold tracking-tight text-ink-900">{rupiah(ringkas.omzet)}</p>
             <div className="mt-5 grid grid-cols-2 gap-3 text-left">
@@ -176,7 +177,7 @@ export default function LaporanPage({ versi }: { versi: number }) {
           </div>
 
           {grafik && (
-            <div className="sk-card sk-dash p-6">
+            <div className="sk-card sk-dash rb-masuk p-6" style={urutan(1)}>
               <div className="mb-4 flex items-baseline justify-between gap-3">
                 <h3 className="text-lg font-bold tracking-tight text-ink-900">Penjualan per hari</h3>
                 {grafik.hariTop.total > 0 && (
@@ -218,7 +219,7 @@ export default function LaporanPage({ versi }: { versi: number }) {
             </div>
           )}
 
-          <div className="sk-card sk-dash p-6">
+          <div className="sk-card sk-dash rb-masuk p-6" style={urutan(2)}>
             <h3 className="mb-1 text-lg font-bold tracking-tight text-ink-900">Omzet per bunga</h3>
             <ul>
               {ringkas.bunga.map((b, i) => (

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Banknote, ChevronDown, Clock, Landmark, MessageCircle, Pencil, ReceiptText } from "lucide-react";
 import { jumlahDibayar, sisaBayar, statusBayar } from "@/lib/bayar";
 import { rupiah, tanggalPendek } from "@/lib/format";
+import { urutan } from "@/lib/utils";
 import { kelompokPerTanggal } from "@/lib/rekap";
 import type { Metode, Penjualan } from "@/lib/tipe";
 import { usePenjualan } from "@/store/penjualan";
@@ -73,6 +74,12 @@ export default function RiwayatPage({ versi }: { versi: number }) {
 
   // kelompokkan per tanggal
   const kelompok = kelompokPerTanggal(data);
+  // Urutan masuk berlanjut antar tanggal, jadi seluruh daftar tampil bergantian dari atas ke bawah
+  const awal: number[] = [];
+  kelompok.reduce((jumlah, g) => {
+    awal.push(jumlah);
+    return jumlah + g.daftar.length;
+  }, 0);
 
   return (
     <div>
@@ -82,14 +89,14 @@ export default function RiwayatPage({ versi }: { versi: number }) {
         <Kosong ikon={ReceiptText} judul="Belum ada penjualan" teks="Penjualan yang Anda catat akan muncul di sini." />
       ) : (
         <div className="space-y-6">
-          {kelompok.map((g) => (
+          {kelompok.map((g, gi) => (
             <section key={g.tanggal}>
               <div className="mb-2 flex items-baseline justify-between px-1">
                 <h3 className="sk-deboss text-sm font-extrabold">{tanggalPendek(g.tanggal)}</h3>
                 <span className="sk-deboss text-sm font-extrabold">{rupiah(g.total)}</span>
               </div>
               <ul className="space-y-2.5">
-                {g.daftar.map((p) => {
+                {g.daftar.map((p, pi) => {
                   const buka = terbuka === p.id;
                   const status = statusBayar(p);
                   const cara = p.metode === "transfer" ? "Transfer" : "Tunai";
@@ -119,7 +126,7 @@ export default function RiwayatPage({ versi }: { versi: number }) {
                       })
                     : null;
                   return (
-                    <li key={p.id} className="sk-card overflow-hidden after:hidden">
+                    <li key={p.id} className="sk-card rb-masuk overflow-hidden after:hidden" style={urutan(awal[gi] + pi)}>
                       <button
                         className="flex w-full items-center gap-3 p-3.5 text-left"
                         onClick={() => setTerbuka(buka ? null : p.id)}

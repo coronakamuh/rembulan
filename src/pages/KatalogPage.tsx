@@ -5,6 +5,7 @@ import { perkecilFoto } from "@/lib/foto";
 import type { Bunga } from "@/lib/tipe";
 import { useBunga } from "@/store/bunga";
 import { usePesanan } from "@/store/pesanan";
+import { urutan } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,8 +77,8 @@ export default function KatalogPage() {
         <Kosong judul="Tidak ditemukan" teks={`Tidak ada bunga bernama "${cari}".`} />
       ) : (
         <div className="grid grid-cols-2 gap-3.5">
-          {tampil.map((b) => (
-            <div key={b.id} className="sk-card rb-pop flex flex-col p-2.5">
+          {tampil.map((b, no) => (
+            <div key={b.id} className="sk-card rb-masuk flex flex-col p-2.5" style={urutan(no)}>
               {/* Ketuk foto atau nama untuk mengubah bunga; tombol Jual di bawah memasukkannya ke pesanan */}
               <button
                 type="button"

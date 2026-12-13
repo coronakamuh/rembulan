@@ -321,6 +321,37 @@ select {
   animation: rb-pop 0.2s ease-out;
 }
 
+/* Item daftar masuk bergantian: jeda 40 md per urutan (--i diisi lewat urutan() di lib/utils) */
+@keyframes rb-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rb-masuk {
+  animation: rb-masuk 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/*
+ * Pindah halaman (View Transitions). Hanya sorotan menu bawah yang diberi nama (menu-aktif),
+ * jadi sorotan itu bergeser dari menu lama ke menu baru sebagai elemen bersama.
+ * Isi halaman tidak di-crossfade: daftarnya masuk sendiri lewat .rb-masuk.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-group(menu-aktif) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /* Posisi akhir sama dengan -translate-x-1/2 pada lembar, jadi tidak melompat */
 @keyframes rb-sheet {
   from {
@@ -344,6 +375,7 @@ select {
 
 @media (prefers-reduced-motion: reduce) {
   .rb-pop,
+  .rb-masuk,
   .sk-sheet,
   .sk-skel {
     animation: none;

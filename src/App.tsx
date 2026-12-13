@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
   BarChart3,
@@ -139,6 +140,28 @@ function LogoMerek() {
   );
 }
 
+/** Nama elemen bersama untuk sorotan menu aktif (lihat ::view-transition-group(menu-aktif) di index.css). */
+const SOROTAN_MENU = { viewTransitionName: "menu-aktif" } as CSSProperties;
+
+/** Halaman yang isinya daftar: item masuk bergantian sendiri, jadi tidak perlu animasi masuk untuk seluruh halaman. */
+const HALAMAN_DAFTAR: TabId[] = ["katalog", "riwayat", "laporan"];
+
+/**
+ * Ganti halaman dengan View Transitions supaya sorotan menu bergeser mulus.
+ * Browser tanpa dukungan, atau pengguna yang memilih gerak dikurangi: langsung ganti tanpa animasi.
+ */
+function gantiHalaman(ubah: () => void) {
+  const mulai = (document as Document & { startViewTransition?: (panggil: () => void) => unknown }).startViewTransition;
+  const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!mulai || kurangiGerak) {
+    ubah();
+    return;
+  }
+  mulai.call(document, () => {
+    flushSync(ubah);
+  });
+}
+
 function Beranda() {
   const [tab, setTab] = useState<TabId>(tabDariHash);
   // Tab menu terakhir yang dibuka, supaya roda gigi bisa mengembalikan ke sana dari Pengaturan
@@ -148,7 +171,7 @@ function Beranda() {
   const keyboardTerbuka = useKeyboardTerbuka();
 
   useEffect(() => {
-    const ikuti = () => setTab(tabDariHash());
+    const ikuti = () => gantiHalaman(() => setTab(tabDariHash()));
     window.addEventListener("hashchange", ikuti);
     return () => window.removeEventListener("hashchange", ikuti);
   }, []);
@@ -198,7 +221,7 @@ function Beranda() {
       </header>
 
       <main className="flex-1 px-4 pb-32 pt-5">
-        <div key={tab} className="rb-pop">
+        <div key={tab} className={HALAMAN_DAFTAR.includes(tab) ? undefined : "rb-pop"}>
           <BatasGalat key={tab}>
             <Suspense fallback={<Memuat />}>
               {tab === "jual" && <JualPage onTersimpan={() => setVersiData((v) => v + 1)} />}
@@ -222,6 +245,7 @@ function Beranda() {
                   <button
                     onClick={() => pilihTab(t.id)}
                     aria-current={aktif ? "page" : undefined}
+                    style={aktif ? SOROTAN_MENU : undefined}
                     className={`flex w-full flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold ${
                       aktif ? "sk-nav-active" : "sk-nav-item"
                     }`}
