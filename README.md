@@ -1,4 +1,4 @@
-# Rembulan v1.22.1
+# Rembulan v1.22.2
 
 Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase, zustand, sonner. Tema soft minimalis krem-emas (bawaan), mobile-first.
 
@@ -33,6 +33,7 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - Acuan skema: repo `coronakamuh/eatsago`.
 
 ## Riwayat Versi
+- v1.22.2: jeda masuk item daftar 400 md (0,4 detik), maksimal item ke-6 (2 detik)
 - v1.22.1: jeda masuk item daftar 100 md (sebelumnya 40 md), maksimal item ke-9 (0,8 detik)
 - v1.22.0: animasi pindah halaman: sorotan menu bawah bergeser sebagai elemen bersama (View Transitions), item daftar Katalog/Riwayat/Laporan masuk bergantian dengan jeda 40 md
 - v1.21.0: tema baru **Biru Lembut** di Pengaturan (Krem & Emas tetap bawaan); Laporan: pilihan periode jadi Today, Weekly, Monthly, Custom (rentang tanggal sendiri, maks 92 hari)
@@ -87,3 +88,4 @@ Aplikasi katalog bunga dan catat penjualan. React, Vite, TypeScript, Tailwind, s
 - 2026-12-06 Agen 5: v1.21.0. Baru `styles/lembut.css` (semua aturan di bawah `:root[data-tema="lembut"]`), tema `lembut` di `lib/tema.ts` (+ `TemaId` di `lib/tipe.ts`; font Outfit dimuat dari Google Fonts hanya saat tema itu dipakai, tanpa internet jatuh ke font sistem); `LaporanPage` pilihan periode Today/Weekly/Monthly/Custom. Tema bawaan tetap Krem & Emas. Halaman Jual yang baru dirombak Agen 2 tidak disentuh; warna krem/emas Tailwind di sana hanya ditimpa lewat CSS tema. Build dan tampilan belum diuji dari sini; cek di HP: kartu, menu bawah melayang, bar Simpan Jual di atas menu, dan dialog (lembar harus pekat).
 - 2026-12-13 Agen Gungsuju: v1.22.0 (animasi). `App.tsx` (`gantiHalaman` membungkus ganti tab dengan `document.startViewTransition`; hanya tombol menu aktif diberi `view-transition-name: menu-aktif`), `index.css` (`.rb-masuk`, aturan `::view-transition-*`), `lib/utils.ts` (`urutan(i)`, maks 12), item daftar di Katalog/Riwayat/Laporan. Tanpa dukungan browser atau gerak dikurangi: tanpa animasi. Build belum diuji dari sini.
 - 2026-12-13 Agen Gungsuju: v1.22.1, jeda stagger jadi 100 md atas permintaan pemilik (`index.css` `.rb-masuk`, batas di `urutan()` `lib/utils.ts` jadi 8).
+- 2026-12-13 Agen Gungsuju: v1.22.2, jeda stagger 400 md atas permintaan pemilik (`index.css` `.rb-masuk`, batas di `urutan()` `lib/utils.ts` jadi 5). Kalau terasa lambat, turunkan angka di dua tempat itu.

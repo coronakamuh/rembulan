@@ -321,7 +321,7 @@ select {
   animation: rb-pop 0.2s ease-out;
 }
 
-/* Item daftar masuk bergantian: jeda 100 md per urutan (--i diisi lewat urutan() di lib/utils) */
+/* Item daftar masuk bergantian: jeda 400 md per urutan (--i diisi lewat urutan() di lib/utils) */
 @keyframes rb-masuk {
   from {
     opacity: 0;
@@ -334,7 +334,7 @@ select {
 }
 .rb-masuk {
   animation: rb-masuk 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 100ms);
+  animation-delay: calc(var(--i, 0) * 400ms);
 }
 
 /*
